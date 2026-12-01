@@ -174,11 +174,11 @@
       margin-bottom: 16px;
     }
     .icon svg { width: 24px; height: 24px; }
-    .card h3 { font-size: 1.08rem; font-weight: 700; margin-bottom: 6px; }
-    .card p { font-size: .95rem; line-height: 1.6; color: var(--muted); font-weight: 300; }
+    .card { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 18px; }
+    .card h3 { font-size: 1.1rem; font-weight: 700; }
 
     .soon {
-      margin-top: 52px;
+      margin-top: 48px;
       text-align: center;
       color: var(--muted);
       font-size: 1rem;
@@ -212,8 +212,8 @@
     @media (max-width: 520px) {
       main { padding-top: 48px; }
       .services { grid-template-columns: 1fr; gap: 14px; }
-      .card { display: grid; grid-template-columns: 46px 1fr; column-gap: 14px; padding: 18px; }
-      .icon { margin-bottom: 0; grid-row: span 2; }
+      .card { flex-direction: row; justify-content: flex-start; gap: 14px; padding: 16px 18px; text-align: right; }
+      .icon { margin-bottom: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -235,10 +235,7 @@
       <div class="eyebrow reveal d2"><span class="dot"></span>ברוכים הבאים</div>
       <h1 class="reveal d3">לירן שחורי</h1>
       <p class="tagline reveal d4">ניתוח מערכות ופתרונות <bdi dir="ltr">IT &amp; ERP</bdi></p>
-      <p class="intro reveal d5">
-        מחברת בין הצרכים של העסק לבין המערכות שמפעילות אותו –
-        מאפיון ותכנון, דרך הטמעה ופיתוח, ועד ליווי שוטף ותמיכה.
-      </p>
+      <p class="intro reveal d5">ניסיון, דיוק ושירות אישי בעולם מערכות המידע.</p>
       <div class="divider reveal d6" aria-hidden="true"></div>
     </section>
 
@@ -247,33 +244,29 @@
         <div class="icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg>
         </div>
-        <h3>ניתוח ואפיון מערכות</h3>
-        <p>מיפוי תהליכים, הגדרת דרישות ותכנון פתרון שמתאים לעסק.</p>
+        <h3>אפיון וניתוח מערכות</h3>
       </article>
       <article class="card reveal">
         <div class="icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v6c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-6"/><path d="M4.5 11.5v6c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-6"/></svg>
         </div>
-        <h3>הטמעה וליווי ERP</h3>
-        <p>הטמעה, הגדרות ושיפור מתמשך של מערכות ERP כמו Priority.</p>
+        <h3><bdi dir="ltr">Priority ERP</bdi></h3>
       </article>
       <article class="card reveal">
         <div class="icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15"/></svg>
         </div>
-        <h3>פיתוח והתאמות</h3>
-        <p>דוחות, ממשקים, אוטומציות והתאמות לפי הצורך.</p>
+        <h3>פיתוח ואוטומציה</h3>
       </article>
       <article class="card reveal">
         <div class="icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg>
         </div>
-        <h3>תמיכה ופתרונות IT</h3>
-        <p>מענה מקצועי, פתרון תקלות ושמירה על מערכות יציבות.</p>
+        <h3>תמיכה וליווי שוטף</h3>
       </article>
     </section>
 
-    <p class="soon reveal"><strong>האתר המלא בדרך</strong> · נתראה בקרוב</p>
+    <p class="soon reveal">האתר המלא בקרוב</p>
   </main>
 
   <footer>© <span id="y">2026</span> GNR Solutions · <bdi>gnr-solutions.co.il</bdi></footer>
