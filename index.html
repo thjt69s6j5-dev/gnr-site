@@ -4,162 +4,279 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GNR Solutions | לירן שחורי – ניתוח מערכות ופתרונות IT & ERP</title>
-  <meta name="description" content="לירן שחורי – ניתוח מערכות, פתרונות IT ו-ERP לעסקים.">
+  <meta name="description" content="לירן שחורי – ניתוח מערכות, הטמעה וליווי מערכות ERP, פיתוח והתאמות ופתרונות IT לעסקים.">
+  <meta name="theme-color" content="#0b3aa8">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://gnr-solutions.co.il/">
+  <meta property="og:title" content="GNR Solutions | לירן שחורי">
+  <meta property="og:description" content="ניתוח מערכות ופתרונות IT & ERP לעסקים">
+  <meta property="og:image" content="https://gnr-solutions.co.il/og-image.jpg">
+  <meta property="og:locale" content="he_IL">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --blue-deep: #0b3aa8;
       --blue: #1677e8;
       --sky: #13a8f0;
       --cyan: #12d3db;
-      --ink: #26313f;
-      --muted: #5d6b7c;
-      --gradient: linear-gradient(90deg, var(--blue-deep), var(--sky) 55%, var(--cyan));
+      --ink: #1d2733;
+      --muted: #5b6878;
+      --line: rgba(22, 119, 232, .14);
+      --gradient: linear-gradient(120deg, var(--blue-deep) 0%, var(--blue) 40%, var(--sky) 70%, var(--cyan) 100%);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; }
+    html { scroll-behavior: smooth; }
     body {
       font-family: "Heebo", system-ui, sans-serif;
       color: var(--ink);
-      background: #fff;
+      background: #fbfdff;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       overflow-x: hidden;
-      position: relative;
+      -webkit-font-smoothing: antialiased;
     }
-    /* soft brand-colored glows in the background */
-    body::before, body::after {
-      content: "";
-      position: fixed;
-      width: 60vmax; height: 60vmax;
-      border-radius: 50%;
-      filter: blur(90px);
-      opacity: .16;
-      z-index: -1;
-    }
-    body::before { background: var(--blue); top: -30vmax; right: -20vmax; }
-    body::after  { background: var(--cyan); bottom: -32vmax; left: -22vmax; }
 
-    main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 48px 24px 32px;
+    /* ---------- background ---------- */
+    .bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+    .bg .glow {
+      position: absolute; border-radius: 50%;
+      filter: blur(100px); opacity: .22;
+      animation: drift 22s ease-in-out infinite alternate;
     }
+    .bg .g1 { width: 55vmax; height: 55vmax; background: var(--blue); top: -28vmax; right: -18vmax; }
+    .bg .g2 { width: 50vmax; height: 50vmax; background: var(--cyan); bottom: -30vmax; left: -20vmax; animation-delay: -11s; }
+    .bg .grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 70% 55% at 50% 30%, #000 0%, transparent 75%);
+      -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 30%, #000 0%, transparent 75%);
+      opacity: .45;
+    }
+    @keyframes drift {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(4vmax, 3vmax) scale(1.08); }
+    }
+
+    /* ---------- hero ---------- */
+    main { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 72px 24px 40px; }
+    .hero { text-align: center; }
     .logo {
-      width: min(440px, 82vw);
+      display: block;
+      width: min(400px, 78vw);
       height: auto;
-      animation: rise .9s ease-out both;
+      margin: 0 auto;
+      filter: drop-shadow(0 14px 30px rgba(11, 58, 168, .10));
     }
-    .welcome {
-      margin-top: 36px;
-      font-size: clamp(1rem, 2.2vw, 1.15rem);
-      font-weight: 600;
-      letter-spacing: .04em;
-      background: var(--gradient);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      animation: rise .9s .15s ease-out both;
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 10px;
+      margin-top: 40px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.75);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(6px);
+      font-size: .95rem; font-weight: 500; color: var(--blue-deep);
+    }
+    .eyebrow .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 0 0 rgba(18, 211, 219, .6);
+      animation: pulse 2.4s infinite;
+    }
+    @keyframes pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(18, 211, 219, .55); }
+      70%  { box-shadow: 0 0 0 10px rgba(18, 211, 219, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(18, 211, 219, 0); }
     }
     h1 {
-      margin-top: 10px;
-      font-size: clamp(1.9rem, 5vw, 3rem);
-      font-weight: 700;
-      line-height: 1.2;
-      animation: rise .9s .25s ease-out both;
+      margin-top: 18px;
+      font-size: clamp(2.3rem, 6vw, 3.6rem);
+      font-weight: 800;
+      letter-spacing: -.01em;
+      line-height: 1.1;
     }
     .tagline {
-      margin-top: 10px;
-      font-size: clamp(1.1rem, 2.8vw, 1.45rem);
+      margin-top: 12px;
+      font-size: clamp(1.15rem, 2.6vw, 1.5rem);
       font-weight: 400;
       color: var(--muted);
-      animation: rise .9s .35s ease-out both;
     }
-    .tagline bdi { font-weight: 600; color: var(--blue); }
+    .tagline bdi {
+      font-weight: 700;
+      background: var(--gradient);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .intro {
+      max-width: 600px;
+      margin: 22px auto 0;
+      font-size: 1.08rem;
+      line-height: 1.75;
+      color: var(--muted);
+      font-weight: 300;
+    }
     .divider {
-      width: min(360px, 70vw);
-      height: 2px;
-      margin: 34px auto 30px;
+      width: min(320px, 64vw); height: 2px;
+      margin: 44px auto 0;
       background: linear-gradient(90deg, transparent, var(--sky), transparent);
       position: relative;
-      animation: rise .9s .45s ease-out both;
     }
     .divider::after {
-      content: "";
-      position: absolute;
-      left: 50%; top: 50%;
-      width: 10px; height: 10px;
-      transform: translate(-50%, -50%);
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 0 10px 4px var(--sky), 0 0 24px 8px rgba(19,168,240,.45);
+      content: ""; position: absolute; left: 50%; top: 50%;
+      width: 9px; height: 9px; transform: translate(-50%, -50%);
+      border-radius: 50%; background: #fff;
+      box-shadow: 0 0 10px 4px var(--sky), 0 0 26px 9px rgba(19,168,240,.4);
     }
+
+    /* ---------- services ---------- */
     .services {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-      max-width: 720px;
-      animation: rise .9s .55s ease-out both;
+      margin-top: 48px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
     }
-    .services span {
-      padding: 10px 18px;
-      border-radius: 999px;
-      background: #fff;
-      border: 1px solid rgba(22,119,232,.18);
-      box-shadow: 0 4px 14px rgba(11,58,168,.06);
-      font-size: .98rem;
-      color: var(--ink);
+    .card {
+      position: relative;
+      padding: 26px 22px 24px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.82);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 1px 2px rgba(11,58,168,.04), 0 10px 30px rgba(11,58,168,.06);
+      text-align: right;
+      transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+      overflow: hidden;
     }
+    .card::before {
+      content: ""; position: absolute; top: 0; right: 0; left: 0; height: 3px;
+      background: var(--gradient);
+      transform: scaleX(0); transform-origin: right;
+      transition: transform .35s ease;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(22,119,232,.28);
+      box-shadow: 0 2px 4px rgba(11,58,168,.05), 0 18px 40px rgba(11,58,168,.12);
+    }
+    .card:hover::before { transform: scaleX(1); }
+    .icon {
+      width: 46px; height: 46px; border-radius: 12px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, rgba(11,58,168,.10), rgba(18,211,219,.16));
+      color: var(--blue);
+      margin-bottom: 16px;
+    }
+    .icon svg { width: 24px; height: 24px; }
+    .card h3 { font-size: 1.08rem; font-weight: 700; margin-bottom: 6px; }
+    .card p { font-size: .95rem; line-height: 1.6; color: var(--muted); font-weight: 300; }
+
     .soon {
-      margin-top: 34px;
+      margin-top: 52px;
+      text-align: center;
       color: var(--muted);
       font-size: 1rem;
-      animation: rise .9s .65s ease-out both;
     }
+    .soon strong { color: var(--ink); font-weight: 500; }
+
     footer {
       text-align: center;
-      padding: 20px;
+      padding: 22px 20px 26px;
       font-size: .85rem;
       color: var(--muted);
+      border-top: 1px solid var(--line);
+      background: rgba(255,255,255,.55);
     }
-    @keyframes rise {
-      from { opacity: 0; transform: translateY(14px); }
-      to   { opacity: 1; transform: none; }
+    footer bdi { direction: ltr; }
+
+    /* ---------- entrance animation ---------- */
+    .reveal { opacity: 0; transform: translateY(16px); animation: rise .9s cubic-bezier(.2,.7,.2,1) forwards; }
+    .d1 { animation-delay: .05s; } .d2 { animation-delay: .18s; } .d3 { animation-delay: .28s; }
+    .d4 { animation-delay: .38s; } .d5 { animation-delay: .48s; } .d6 { animation-delay: .6s; }
+    .services .card:nth-child(1) { animation-delay: .62s; }
+    .services .card:nth-child(2) { animation-delay: .72s; }
+    .services .card:nth-child(3) { animation-delay: .82s; }
+    .services .card:nth-child(4) { animation-delay: .92s; }
+    .soon.reveal { animation-delay: 1.05s; }
+    @keyframes rise { to { opacity: 1; transform: none; } }
+
+    @media (max-width: 900px) {
+      .services { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px) {
+      main { padding-top: 48px; }
+      .services { grid-template-columns: 1fr; gap: 14px; }
+      .card { display: grid; grid-template-columns: 46px 1fr; column-gap: 14px; padding: 18px; }
+      .icon { margin-bottom: 0; grid-row: span 2; }
     }
     @media (prefers-reduced-motion: reduce) {
-      * { animation: none !important; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .reveal { opacity: 1; transform: none; }
     }
   </style>
 </head>
 <body>
+  <div class="bg" aria-hidden="true">
+    <div class="grid"></div>
+    <div class="glow g1"></div>
+    <div class="glow g2"></div>
+  </div>
+
   <main>
-    <img class="logo" src="logo.png" alt="GNR Solutions">
+    <section class="hero">
+      <img class="logo reveal d1" src="logo.png" alt="GNR Solutions" width="1123" height="562">
 
-    <p class="welcome">ברוכים הבאים</p>
-    <h1>לירן שחורי</h1>
-    <p class="tagline">ניתוח מערכות ופתרונות <bdi dir="ltr">IT &amp; ERP</bdi></p>
+      <div class="eyebrow reveal d2"><span class="dot"></span>ברוכים הבאים</div>
+      <h1 class="reveal d3">לירן שחורי</h1>
+      <p class="tagline reveal d4">ניתוח מערכות ופתרונות <bdi dir="ltr">IT &amp; ERP</bdi></p>
+      <p class="intro reveal d5">
+        מחברת בין הצרכים של העסק לבין המערכות שמפעילות אותו –
+        מאפיון ותכנון, דרך הטמעה ופיתוח, ועד ליווי שוטף ותמיכה.
+      </p>
+      <div class="divider reveal d6" aria-hidden="true"></div>
+    </section>
 
-    <div class="divider" aria-hidden="true"></div>
+    <section class="services" aria-label="תחומי התמחות">
+      <article class="card reveal">
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg>
+        </div>
+        <h3>ניתוח ואפיון מערכות</h3>
+        <p>מיפוי תהליכים, הגדרת דרישות ותכנון פתרון שמתאים לעסק.</p>
+      </article>
+      <article class="card reveal">
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v6c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-6"/><path d="M4.5 11.5v6c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-6"/></svg>
+        </div>
+        <h3>הטמעה וליווי ERP</h3>
+        <p>הטמעה, הגדרות ושיפור מתמשך של מערכות ERP כמו Priority.</p>
+      </article>
+      <article class="card reveal">
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15"/></svg>
+        </div>
+        <h3>פיתוח והתאמות</h3>
+        <p>דוחות, ממשקים, אוטומציות והתאמות לפי הצורך.</p>
+      </article>
+      <article class="card reveal">
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <h3>תמיכה ופתרונות IT</h3>
+        <p>מענה מקצועי, פתרון תקלות ושמירה על מערכות יציבות.</p>
+      </article>
+    </section>
 
-    <div class="services">
-      <span>ניתוח ואפיון מערכות</span>
-      <span>הטמעה וליווי מערכות ERP</span>
-      <span>פיתוח והתאמות</span>
-      <span>תמיכה ופתרונות IT</span>
-    </div>
-
-    <p class="soon">האתר המלא בדרך – נתראה בקרוב.</p>
+    <p class="soon reveal"><strong>האתר המלא בדרך</strong> · נתראה בקרוב</p>
   </main>
 
-  <footer>© <span id="y">2026</span> GNR Solutions · gnr-solutions.co.il</footer>
+  <footer>© <span id="y">2026</span> GNR Solutions · <bdi>gnr-solutions.co.il</bdi></footer>
   <script>document.getElementById('y').textContent = new Date().getFullYear();</script>
 </body>
 </html>
