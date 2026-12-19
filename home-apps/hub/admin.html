@@ -49,8 +49,9 @@ section h2{text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink);
 .tog{display:inline-flex}
 .tog input{position:absolute;opacity:0;width:1px;height:1px}
 .tog span{padding:6px 12px;border-radius:8px;border:1px solid var(--line);min-height:36px;display:inline-flex;align-items:center;gap:6px;font-size:14px}
-.tog input:checked+span{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:500}
-.tog input:checked+span::before{content:"✓"}
+.tog span::before{content:"";width:16px;height:16px;border:1.5px solid var(--mut);border-radius:4px;display:inline-block}
+.tog input:checked+span{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0f1115);font-weight:500}
+.tog input:checked+span::before{content:"✓";border-color:currentColor;display:grid;place-items:center;font-size:12px;line-height:1}
 .tog input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
 .list{display:grid;margin-top:20px;border-top:1px solid var(--line)}
 .it{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
@@ -95,15 +96,16 @@ function render(){
   $('tiles').innerHTML=S.apps.map(a=>`<div class="tile"><span class="ic">${esc(a.icon)}</span><span class="nm">${esc(a.name)}<br><span class="note" dir="ltr">/${esc(a.id)}</span></span>
     <span class="bt"><a href="${esc(a.url)}">פתיחה</a><button data-act="copy" data-id="${esc(a.url)}">העתקת קישור</button></span></div>`).join('')+
     '<div class="tile add"><span class="ic">+</span><span class="nm">אפליקציה חדשה</span></div>';
-  if(!editing)$('m-apps').innerHTML=appTogs(S.apps.map(a=>a.id));
+  if(!editing)$('m-apps').innerHTML=appTogs([]);
   $('members').innerHTML=S.members.length?S.members.map(m=>`<div class="it"><b>${esc(m.email)}</b>
-    <div>${m.apps.length?m.apps.map(id=>`<span class="badge">${esc(appOf(id)?.icon||'')} ${esc(appOf(id)?.name||id)}</span>`).join(''):'<span class="note">אין אפליקציות פתוחות</span>'}</div>
+    <div>${m.apps.length?m.apps.map(id=>`<span class="badge">${esc(appOf(id)?.icon||'')} ${esc(appOf(id)?.name||id)}</span>`).join(''):'<span class="badge" style="color:var(--bad)">אין גישה לאף אפליקציה</span>'}</div>
     <div class="acts"><button class="ghost" data-act="medit" data-id="${esc(m.email)}">עריכה</button><button class="nob" data-act="mdel" data-id="${esc(m.email)}">הסרה</button></div></div>`).join(''):'<p class="note">עוד אין מיילים.</p>';
 }
 function resetForm(){editing=null;$('mf').reset();$('m-email').readOnly=false;$('mtitle').textContent='הרשאות גישה';$('m-cancel').hidden=true;render()}
 $('m-cancel').addEventListener('click',resetForm);
 $('mf').addEventListener('submit',async e=>{e.preventDefault();
   const body={email:$('m-email').value.trim(),apps:[...document.querySelectorAll('input[name=m-app]:checked')].map(i=>i.value)};
+  if(!body.apps.length&&!confirm('לא סומנה אף אפליקציה, ולכן למייל הזה לא תהיה גישה. לשמור בכל זאת?'))return;
   try{await api('member',body);toast(editing?'נשמר':'המייל נוסף');resetForm();load()}catch(err){toast(err.message)}});
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
