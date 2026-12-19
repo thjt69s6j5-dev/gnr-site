@@ -61,6 +61,9 @@ main{max-width:1100px;margin:0 auto;padding:16px}
 .task{width:100%;display:flex;align-items:center;gap:14px;background:var(--card);border:3px solid var(--line);border-radius:22px;padding:12px 16px;text-align:start;min-height:72px;transition:transform .1s,background .2s}
 .task:active{transform:scale(.97)}
 .task .ti{font-size:38px;line-height:1}
+.task .ti[data-n="2"]{font-size:30px}.task .ti[data-n="3"]{font-size:24px}
+.tasks.big .task .ti[data-n="2"]{font-size:54px}.tasks.big .task .ti[data-n="3"]{font-size:40px}
+.task .ti,.it .ti{white-space:nowrap;letter-spacing:-2px}
 .task .tt{flex:1;font-size:21px;font-weight:600}
 .task .tp{color:var(--mut);font-size:15px;white-space:nowrap}
 .task .ck{width:42px;height:42px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font-size:24px;color:transparent;flex:none}
@@ -69,7 +72,7 @@ main{max-width:1100px;margin:0 auto;padding:16px}
 .task.done .ck{background:var(--k);border-color:var(--k);color:var(--kt,#fff)}
 .tasks.big{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .tw{position:relative}
-.tasks.big .task{flex-direction:column;justify-content:center;gap:6px;padding:18px 10px 14px;text-align:center;min-height:190px}
+.tasks.big .task{flex-direction:column;justify-content:center;gap:6px;padding:54px 10px 14px;text-align:center;min-height:190px}
 .tasks.big .task .ti{font-size:76px}
 .tasks.big .task .tt{flex:none;font-size:19px}
 .tasks.big .task .ck{position:absolute;top:10px;inset-inline-start:10px;width:38px;height:38px}
@@ -244,16 +247,17 @@ const kidOf=id=>kids().find(k=>k.id===id);
 const dayKey=(k,d)=>d+'_'+k;
 const dayDoc=(k,d)=>S.days[dayKey(k,d)];
 const isDone=(doc,id)=>typeof doc?.done?.[id]==='number';
-function effTasks(k,date){
-  const dow=pd(date).getDay(),doc=dayDoc(k,date),rem=doc?.removed||[];
+function tasksFor(k,date,doc){
+  const dow=pd(date).getDay(),rem=doc?.removed||[];
   return (S.tpl[k]||[]).filter(t=>(t.days||[]).includes(dow)&&!rem.includes(t.id)).concat(doc?.added||[]);
 }
+const effTasks=(k,date)=>tasksFor(k,date,dayDoc(k,date));
 // Stars count the moment a task is ticked: saved history plus every day not yet closed at midnight.
 const balance=k=>S.ledger.filter(l=>l.kid===k).reduce((a,l)=>a+num(l.amount),0)+Object.values(S.days).filter(d=>d&&d.kid===k&&!d.closed).reduce((a,d)=>a+earned(d),0);
 const pending=k=>S.reqs.filter(r=>r.kid===k).reduce((a,r)=>a+num(r.cost),0);
 const avail=k=>balance(k)-pending(k);
-function earned(doc){if(!doc)return 0;const rem=doc.removed||[],add=(doc.added||[]).map(t=>t.id);
-  return Object.entries(doc.done||{}).filter(([id])=>!rem.includes(id)&&(id[0]!=='d'||add.includes(id))).reduce((a,[,v])=>a+num(v),0)}
+// Stars of one day: only ticked tasks that are really on that day's list (deleted or cancelled tasks don't count), at their current value.
+function earned(doc){if(!doc||!doc.kid||!doc.date)return 0;return tasksFor(doc.kid,doc.date,doc).filter(t=>isDone(doc,t.id)).reduce((a,t)=>a+num(t.points),0)}
 const todayPts=k=>earned(dayDoc(k,S.today));
 function progress(k){const t=effTasks(k,S.today),d=dayDoc(k,S.today);return [t.filter(x=>isDone(d,x.id)).length,t.length]}
 
@@ -314,7 +318,7 @@ function renderKid(){
     return `<section class="slot ${key===now?'now':''}"><h2>${ic} ${name}</h2><div class="tasks ${young?'big':''}">${ts.map(t=>{
       const d=isDone(doc,t.id);
       return `<div class="tw"><button class="task ${d?'done':''}" data-act="tog" data-id="${esc(t.id)}" aria-pressed="${d}">
-        <span class="ck">✓</span><span class="ti">${esc(t.icon||'⭐')}</span><span class="tt">${esc(t.title)}</span><span class="tp">⭐ ${num(t.points)}</span></button>
+        <span class="ck">✓</span><span class="ti" data-n="${graph(t.icon||'⭐').length}">${esc(t.icon||'⭐')}</span><span class="tt">${esc(t.title)}</span><span class="tp">⭐ ${num(t.points)}</span></button>
         ${young?`<button class="spk" data-act="say" data-id="${esc(t.id)}" aria-label="הקראה">🔊</button>`:''}</div>`}).join('')}</div></section>`}).join('');
   const prizes=S.prizes.map(p=>{
     const pend=S.reqs.find(r=>r.kid===k.id&&r.prizeId===p.id),cost=num(p.cost);
@@ -356,7 +360,7 @@ function sameTask(t){const n=(t.title||'').trim();return kids().filter(k=>k.id!=
 function taskForm({days,targets,edit}){
   return `<form class="card form" id="tf"><h3>${edit?'עריכת משימה':'משימה חדשה'}</h3>
     <div class="row"><label>שם המשימה<input id="f-title" required maxlength="60" autocomplete="off"></label>
-    <label class="sm">אייקון<input id="f-icon" maxlength="8" autocomplete="off"></label>
+    <label class="sm">אייקונים (עד 3)<input id="f-icon" maxlength="30" autocomplete="off"></label>
     <label class="sm">כוכבים<input id="f-pts" type="number" min="0" max="100" inputmode="numeric"></label></div>
     <div class="row"><label>איך להקריא (לא חובה, אפשר עם ניקוד)<input id="f-say" maxlength="80" autocomplete="off" placeholder="למשל: לִלְבּוֹשׁ פִּיגָ׳מָה"></label><button type="button" class="ghost" data-act="saytest" aria-label="השמעה">🔊 השמעה</button></div>
     ${picker(ICONS,'t')}
@@ -366,12 +370,14 @@ function taskForm({days,targets,edit}){
     ${edit&&days?(()=>{const has=sameTask(edit).map(k=>k.id),o=kids().filter(k=>k.id!==S.tkid);return o.length?`<div class="chips"><span class="note">לשמור גם אצל:</span>${o.map(k=>`<label class="tog"><input type="checkbox" name="f-also" value="${esc(k.id)}" ${has.includes(k.id)?'checked':''}><span>${esc(k.emoji)} ${esc(k.name)}${has.includes(k.id)?'':' (תתווסף)'}</span></label>`).join('')}<button type="button" class="ghost" data-act="allalso">כולן</button></div>`:''})():''}
     <div class="row"><button class="primary">${edit?'שמירה':'הוספה'}</button>${edit?'<button type="button" class="ghost" data-act="cancel">ביטול</button>':''}</div></form>`;
 }
-function markPick(box,v){box?.querySelectorAll('.ic').forEach(x=>x.setAttribute('aria-pressed',x.dataset.id===v))}
+// Split a string into emoji/letters as people see them.
+const graph=v=>{v=String(v||'');try{return [...new Intl.Segmenter('he',{granularity:'grapheme'}).segment(v)].map(x=>x.segment).filter(x=>x.trim())}catch(e){return Array.from(v).filter(x=>x.trim())}};
+function markPick(box,v){const g=graph(v);box?.querySelectorAll('.ic').forEach(x=>x.setAttribute('aria-pressed',g.includes(x.dataset.id)))}
 function fillTask(t){document.getElementById('f-say').value=t?.say||'';document.getElementById('f-title').value=t?.title||'';document.getElementById('f-icon').value=t?.icon||'⭐';document.getElementById('f-pts').value=t?num(t.points):1;markPick(document.querySelector('[data-pick=t]'),document.getElementById('f-icon').value)}
 function readTask(){
   const title=document.getElementById('f-title').value.trim();if(!title)return null;
   const say=document.getElementById('f-say')?.value.trim()||'';
-  return {title,say,icon:document.getElementById('f-icon').value.trim()||'⭐',points:Math.max(0,Math.min(100,parseInt(document.getElementById('f-pts').value)||0)),
+  return {title,say,icon:graph(document.getElementById('f-icon').value).slice(0,3).join('')||'⭐',points:Math.max(0,Math.min(100,parseInt(document.getElementById('f-pts').value)||0)),
     slot:document.querySelector('input[name=f-slot]:checked')?.value||'morning',
     days:[...document.querySelectorAll('input[name=f-day]:checked')].map(i=>+i.value),
     kids:[...document.querySelectorAll('input[name=f-kid]:checked')].map(i=>i.value)};
@@ -422,7 +428,7 @@ function openTab(){
   }
   renderAdminData();
 }
-function dayRow(t,days){return `<span class="ti">${esc(t.icon||'⭐')}</span><span class="tt">${esc(t.title)}</span><span class="meta">⭐ ${num(t.points)}</span>${days?`<span class="dd">${DN.map((d,i)=>`<b class="${(t.days||[]).includes(i)?'on':''}">${d}</b>`).join('')}</span>`:''}`}
+function dayRow(t,days){return `<span class="ti" data-n="${graph(t.icon||'⭐').length}">${esc(t.icon||'⭐')}</span><span class="tt">${esc(t.title)}</span><span class="meta">⭐ ${num(t.points)}</span>${days?`<span class="dd">${DN.map((d,i)=>`<b class="${(t.days||[]).includes(i)?'on':''}">${d}</b>`).join('')}</span>`:''}`}
 function renderAdminData(){
   const L=document.getElementById('alist');if(!L)return;
   if(S.tab==='template'){
@@ -494,7 +500,9 @@ document.addEventListener('click',e=>{
   else if(a==='dkid'){S.dkid=id;openTab()}
   else if(a==='pkid'){S.pkid=id;document.querySelectorAll('[data-act=pkid]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.id===id))}
   else if(a==='pick'){const t=b.dataset.t,inp=t==='t'?document.getElementById('f-icon'):t==='p'?document.getElementById('p-icon'):b.closest('[data-k]')?.querySelector('.s-emoji');
-    if(inp){inp.value=id;markPick(b.parentElement,id)}}
+    if(!inp)return;
+    if(t==='t'){let g=graph(inp.value);g=g.includes(id)?g.filter(x=>x!==id):g.concat([id]);if(g.length>3){toast('אפשר עד 3 אייקונים למשימה');return}inp.value=g.join('')}
+    else inp.value=id;markPick(b.parentElement,inp.value)}
   else if(a==='allalso')document.querySelectorAll('input[name=f-also]').forEach(i=>i.checked=true);
   else if(a==='allkids')document.querySelectorAll('input[name=f-kid]').forEach(i=>i.checked=true);
   else if(a==='cancel'){S.edit=null;openTab()}
@@ -592,7 +600,7 @@ function subDays(date){
 }
 let settling=false;
 async function settle(){
-  if(settling||!S.db)return;settling=true;
+  if(settling||!S.db||!S.cfgOk||!S.tplOk)return;settling=true;
   try{
     const s=await S.db.collection('days').where('closed','==',false).get();
     for(const d of s.docs){
@@ -610,7 +618,7 @@ async function connect(){
   const timer=setTimeout(()=>{if(!S.cfgOk){S.err='לא מצליח להגיע לנתונים כרגע. בדקו את החיבור לאינטרנט.';render()}},10000);
   db.doc('config/main').onSnapshot(s=>{S.cfg=s.exists?s.data():null;if(!s.metadata.fromCache&&!S.cfgOk){S.cfgOk=true;clearTimeout(timer);settle()}
     if(S.view==='admin'&&S.admin&&S.tab==='settings'&&!document.getElementById('aform').contains(document.activeElement))openTab();else render()},e=>{clearTimeout(timer);onErr(e)});
-  db.collection('templates').onSnapshot(s=>{S.tpl={};s.docs.forEach(d=>S.tpl[d.id]=Array.isArray(d.data().tasks)?d.data().tasks:[]);render()},onErr);
+  db.collection('templates').onSnapshot(s=>{S.tpl={};s.docs.forEach(d=>S.tpl[d.id]=Array.isArray(d.data().tasks)?d.data().tasks:[]);if(!s.metadata.fromCache&&!S.tplOk){S.tplOk=true;settle()}render()},onErr);
   db.collection('prizes').onSnapshot(s=>{S.prizes=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>num(a.cost)-num(b.cost));render()},onErr);
   db.collection('requests').where('status','==','pending').onSnapshot(s=>{S.reqs=s.docs.map(d=>Object.assign({id:d.id},d.data()));render()},onErr);
   db.collection('ledger').onSnapshot(s=>{S.ledger=s.docs.map(d=>d.data());render()},onErr);
