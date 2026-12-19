@@ -355,7 +355,7 @@ function taskForm({days,targets,edit}){
     ${slotTogs(edit?.slot||'morning')}
     ${days?`<div class="chips"><span class="note">ימים:</span>${DN.map((d,i)=>`<label class="tog"><input type="checkbox" name="f-day" value="${i}" ${(edit?edit.days||[]:[0,1,2,3,4,5,6]).includes(i)?'checked':''}><span>${d}</span></label>`).join('')}</div>`:''}
     ${targets?`<div class="chips"><span class="note">למי:</span>${kids().map(k=>`<label class="tog"><input type="checkbox" name="f-kid" value="${esc(k.id)}" ${k.id===targets?'checked':''}><span>${esc(k.emoji)} ${esc(k.name)}</span></label>`).join('')}<button type="button" class="ghost" data-act="allkids">כולן</button></div>`:''}
-    ${edit&&days?(()=>{const o=sameTask(edit);return o.length?`<div class="chips"><span class="note">לשמור את השינוי גם אצל:</span>${o.map(k=>`<label class="tog"><input type="checkbox" name="f-also" value="${esc(k.id)}" checked><span>${esc(k.emoji)} ${esc(k.name)}</span></label>`).join('')}</div>`:''})():''}
+    ${edit&&days?(()=>{const has=sameTask(edit).map(k=>k.id),o=kids().filter(k=>k.id!==S.tkid);return o.length?`<div class="chips"><span class="note">לשמור גם אצל:</span>${o.map(k=>`<label class="tog"><input type="checkbox" name="f-also" value="${esc(k.id)}" ${has.includes(k.id)?'checked':''}><span>${esc(k.emoji)} ${esc(k.name)}${has.includes(k.id)?'':' (תתווסף)'}</span></label>`).join('')}<button type="button" class="ghost" data-act="allalso">כולן</button></div>`:''})():''}
     <div class="row"><button class="primary">${edit?'שמירה':'הוספה'}</button>${edit?'<button type="button" class="ghost" data-act="cancel">ביטול</button>':''}</div></form>`;
 }
 function markPick(box,v){box?.querySelectorAll('.ic').forEach(x=>x.setAttribute('aria-pressed',x.dataset.id===v))}
@@ -485,6 +485,7 @@ document.addEventListener('click',e=>{
   else if(a==='pkid'){S.pkid=id;document.querySelectorAll('[data-act=pkid]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.id===id))}
   else if(a==='pick'){const t=b.dataset.t,inp=t==='t'?document.getElementById('f-icon'):t==='p'?document.getElementById('p-icon'):b.closest('[data-k]')?.querySelector('.s-emoji');
     if(inp){inp.value=id;markPick(b.parentElement,id)}}
+  else if(a==='allalso')document.querySelectorAll('input[name=f-also]').forEach(i=>i.checked=true);
   else if(a==='allkids')document.querySelectorAll('input[name=f-kid]').forEach(i=>i.checked=true);
   else if(a==='cancel'){S.edit=null;openTab()}
   else if(a==='tmove'){const list=(S.tpl[S.tkid]||[]).slice(),i=list.findIndex(x=>x.id===id);if(i<0)return;const sl=list[i].slot||'morning',d=+b.dataset.dir;
@@ -514,7 +515,8 @@ document.addEventListener('submit',e=>{
       const base={title:t.title,icon:t.icon,points:t.points,slot:t.slot,days:t.days};
       if(S.edit){const list=(S.tpl[S.tkid]||[]).map(x=>x.id===S.edit.id?Object.assign({},x,base):x);tplWrite(S.tkid,list);
         const n=(S.edit.title||'').trim(),also=[...document.querySelectorAll('input[name=f-also]:checked')].map(i=>i.value);
-        also.forEach(k=>tplWrite(k,(S.tpl[k]||[]).map(x=>(x.title||'').trim()===n?Object.assign({},x,base):x)));
+        also.forEach(k=>{const cur=S.tpl[k]||[],has=cur.some(x=>(x.title||'').trim()===n);
+          tplWrite(k,has?cur.map(x=>(x.title||'').trim()===n?Object.assign({},x,base):x):cur.concat([Object.assign({id:'t'+rid()},base)]))});
         toast(also.length?'נשמר אצל '+(also.length+1)+' בנות':'נשמר');S.edit=null;openTab()}
       else{if(!t.kids.length){toast('בחרו למי המשימה');return}
         t.kids.forEach(k=>tplWrite(k,(S.tpl[k]||[]).concat([Object.assign({id:'t'+rid()},base)])));
