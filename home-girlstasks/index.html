@@ -248,7 +248,8 @@ function effTasks(k,date){
   const dow=pd(date).getDay(),doc=dayDoc(k,date),rem=doc?.removed||[];
   return (S.tpl[k]||[]).filter(t=>(t.days||[]).includes(dow)&&!rem.includes(t.id)).concat(doc?.added||[]);
 }
-const balance=k=>S.ledger.filter(l=>l.kid===k).reduce((a,l)=>a+num(l.amount),0);
+// Stars count the moment a task is ticked: saved history plus every day not yet closed at midnight.
+const balance=k=>S.ledger.filter(l=>l.kid===k).reduce((a,l)=>a+num(l.amount),0)+Object.values(S.days).filter(d=>d&&d.kid===k&&!d.closed).reduce((a,d)=>a+earned(d),0);
 const pending=k=>S.reqs.filter(r=>r.kid===k).reduce((a,r)=>a+num(r.cost),0);
 const avail=k=>balance(k)-pending(k);
 function earned(doc){if(!doc)return 0;const rem=doc.removed||[],add=(doc.added||[]).map(t=>t.id);
@@ -323,7 +324,7 @@ function renderKid(){
   app.innerHTML=`<div style="--k:${c};--kt:${ink(c)}">
     <header class="kbar"><button class="back" data-act="home" aria-label="חזרה למסך הבית">🏠</button>
       <div class="who"><span class="av">${esc(k.emoji||'🙂')}</span><div><h1>${esc(k.name)}</h1><div class="kdate">${fmt(S.today)}</div></div></div>
-      <div class="stars"><b>⭐ ${av}</b><small>${tp?'+'+tp+' יתווספו הלילה':'הכוכבים שלי'}</small></div></header>
+      <div class="stars"><b>⭐ ${av}</b><small>${tp?'היום צברתי '+tp+' ⭐':'הכוכבים שלי'}</small></div></header>
     ${tasks.length?`<div class="prog"><i style="width:${done/tasks.length*100}%"></i><span>${done===tasks.length?'כל המשימות הושלמו! 🎉':done+' מתוך '+tasks.length}</span></div>${slots}`:'<div class="empty">אין משימות היום 🌈</div>'}
     ${S.prizes.length?`<section class="slot"><h2>🎁 הפרסים שלי</h2><div class="prizes">${prizes}</div></section>`:''}
   </div>`;
@@ -439,7 +440,7 @@ function renderAdminData(){
       ${extra?`<button class="nob" data-act="ddel" data-id="${esc(t.id)}">מחיקה</button>`:`<button class="ghost" data-act="dhide" data-id="${esc(t.id)}">${off?'החזרה':'ביטול ליום הזה'}</button>`}</span></div>`};
     const all=tpl.map(t=>[t,0]).concat(add.map(t=>[t,1]));
     L.innerHTML=`<div class="card"><h3>${esc(kidOf(k)?.name||'')} · ${fmt(d)}</h3>
-      ${closed?`<p class="note">היום הזה נסגר וקיבלה ${num(doc.earned)} ⭐. לתיקון כוכבים השתמשו בלשונית "כוכבים".</p>`:past?'<p class="note">יום שעבר: הכוכבים ייכנסו בפעם הבאה שהאפליקציה תיפתח.</p>':''}
+      ${closed?`<p class="note">היום הזה נסגר וקיבלה ${num(doc.earned)} ⭐. לתיקון כוכבים השתמשו בלשונית "כוכבים".</p>`:past?'':''}
       ${all.length?SLOTS.map(([key,n,i])=>{const g=all.filter(([t])=>(t.slot||'morning')===key);if(!g.length)return '';
         return `<div class="slotlbl">${i} ${n}</div><div class="list">${g.map(([t,x])=>row(t,x)).join('')}</div>`}).join(''):'<p class="muted">אין משימות ביום הזה.</p>'}</div>`;
     const f=document.getElementById('aform');
@@ -453,7 +454,7 @@ function renderAdminData(){
   }else if(S.tab==='points'){
     const hist=S.ledger.slice().sort((a,b)=>num(b.ts)-num(a.ts)).slice(0,40);
     L.innerHTML=`<div class="sgrid">${kids().map(k=>`<div class="bal" style="--k:${color(k.color)};--kt:${ink(k.color)}">${esc(k.emoji)} ${esc(k.name)}<b>⭐ ${balance(k.id)}</b>
-      <span>היום: ${todayPts(k.id)} ⭐ (נכנסים בחצות)${pending(k.id)?' · ממתין: '+pending(k.id):''}</span></div>`).join('')}</div>
+      <span>מהיום: ${todayPts(k.id)} ⭐${pending(k.id)?' · ממתין: '+pending(k.id):''}</span></div>`).join('')}</div>
       <div class="card"><h3>היסטוריה</h3>${hist.length?`<div class="list">${hist.map(l=>`<div class="it"><span class="tt">${esc(kidOf(l.kid)?.emoji||'')} ${esc(kidOf(l.kid)?.name||'')} · ${esc(l.reason||'')}</span>
       <span class="meta">${l.date?fmt(l.date):''}</span><b style="color:${num(l.amount)<0?'var(--bad)':'var(--ok)'}">${num(l.amount)>0?'+':''}${num(l.amount)} ⭐</b></div>`).join('')}</div>`:'<p class="muted">עדיין אין תנועות.</p>'}</div>`;
   }else L.innerHTML='';
