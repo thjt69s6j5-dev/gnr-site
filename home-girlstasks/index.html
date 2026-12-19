@@ -104,6 +104,7 @@ main{max-width:1100px;margin:0 auto;padding:16px}
 .form .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 10px}
 .form label{display:grid;gap:4px;font-size:14px;color:var(--mut);flex:1 1 200px}
 .form label.sm{flex:0 1 110px}
+.form label.tog{flex:none;display:inline-flex;font-size:16px;color:var(--ink)}
 .icons{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
 .ic{width:44px;height:44px;border-radius:12px;font-size:24px;background:var(--bg)}
 .ic:hover{background:var(--line)}
@@ -113,6 +114,7 @@ main{max-width:1100px;margin:0 auto;padding:16px}
 .tog input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tog input:focus-visible+span{outline:3px solid var(--k);outline-offset:2px}
 .primary{background:var(--ink);color:var(--bg);font-weight:700;border-radius:14px;padding:10px 20px;min-height:44px}
+.mv{min-width:44px;padding:8px}.mv:disabled{opacity:.3;cursor:default}
 .ghost{border:2px solid var(--line);border-radius:14px;padding:8px 14px;min-height:44px;background:var(--card)}
 .okb{background:var(--ok);color:#fff;border-radius:12px;padding:8px 14px;min-height:44px;font-weight:700}
 .nob{background:transparent;color:var(--bad);border:2px solid var(--bad);border-radius:12px;padding:6px 12px;min-height:44px}
@@ -334,6 +336,8 @@ function openAdmin(){
 }
 function kidChips(sel,act){return `<div class="chips">${kids().map(k=>`<button class="chip" style="--k:${color(k.color)}" data-act="${act}" data-id="${esc(k.id)}" aria-pressed="${k.id===sel}">${esc(k.emoji)} ${esc(k.name)}</button>`).join('')}</div>`}
 function slotTogs(sel){return `<div class="chips">${SLOTS.map(([k,n,i])=>`<label class="tog"><input type="radio" name="f-slot" value="${k}" ${k===sel?'checked':''}><span>${i} ${n}</span></label>`).join('')}</div>`}
+// Other girls whose weekly template has a task with the same name as this one.
+function sameTask(t){const n=(t.title||'').trim();return kids().filter(k=>k.id!==S.tkid&&(S.tpl[k.id]||[]).some(x=>(x.title||'').trim()===n))}
 function taskForm({days,targets,edit}){
   return `<form class="card form" id="tf"><h3>${edit?'עריכת משימה':'משימה חדשה'}</h3>
     <div class="row"><label>שם המשימה<input id="f-title" required maxlength="60" autocomplete="off"></label>
@@ -343,6 +347,7 @@ function taskForm({days,targets,edit}){
     ${slotTogs(edit?.slot||'morning')}
     ${days?`<div class="chips"><span class="note">ימים:</span>${DN.map((d,i)=>`<label class="tog"><input type="checkbox" name="f-day" value="${i}" ${(edit?edit.days||[]:[0,1,2,3,4,5,6]).includes(i)?'checked':''}><span>${d}</span></label>`).join('')}</div>`:''}
     ${targets?`<div class="chips"><span class="note">למי:</span>${kids().map(k=>`<label class="tog"><input type="checkbox" name="f-kid" value="${esc(k.id)}" ${k.id===targets?'checked':''}><span>${esc(k.emoji)} ${esc(k.name)}</span></label>`).join('')}<button type="button" class="ghost" data-act="allkids">כולן</button></div>`:''}
+    ${edit&&days?(()=>{const o=sameTask(edit);return o.length?`<div class="chips"><span class="note">לשמור את השינוי גם אצל:</span>${o.map(k=>`<label class="tog"><input type="checkbox" name="f-also" value="${esc(k.id)}" checked><span>${esc(k.emoji)} ${esc(k.name)}</span></label>`).join('')}</div>`:''})():''}
     <div class="row"><button class="primary">${edit?'שמירה':'הוספה'}</button>${edit?'<button type="button" class="ghost" data-act="cancel">ביטול</button>':''}</div></form>`;
 }
 function fillTask(t){document.getElementById('f-title').value=t?.title||'';document.getElementById('f-icon').value=t?.icon||'⭐';document.getElementById('f-pts').value=t?num(t.points):1}
@@ -406,8 +411,8 @@ function renderAdminData(){
     const ts=S.tpl[S.tkid]||[];
     L.innerHTML=`<div class="card"><h3>המשימות הקבועות של ${esc(kidOf(S.tkid)?.name||'')}</h3>${ts.length?SLOTS.map(([key,n,i])=>{
       const g=ts.filter(t=>(t.slot||'morning')===key);if(!g.length)return '';
-      return `<div class="slotlbl">${i} ${n}</div><div class="list">${g.map(t=>`<div class="it">${dayRow(t,true)}
-        <span class="acts"><button class="ghost" data-act="tedit" data-id="${esc(t.id)}">עריכה</button><button class="nob" data-act="tdel" data-id="${esc(t.id)}">מחיקה</button></span></div>`).join('')}</div>`}).join(''):'<p class="muted">אין עדיין משימות.</p>'}</div>`;
+      return `<div class="slotlbl">${i} ${n}</div><div class="list">${g.map((t,gi)=>`<div class="it">${dayRow(t,true)}
+        <span class="acts"><button class="ghost mv" data-act="tmove" data-id="${esc(t.id)}" data-dir="-1" aria-label="הזזה למעלה" ${gi?'':'disabled'}>▲</button><button class="ghost mv" data-act="tmove" data-id="${esc(t.id)}" data-dir="1" aria-label="הזזה למטה" ${gi<g.length-1?'':'disabled'}>▼</button><button class="ghost" data-act="tedit" data-id="${esc(t.id)}">עריכה</button><button class="nob" data-act="tdel" data-id="${esc(t.id)}">מחיקה</button></span></div>`).join('')}</div>`}).join(''):'<p class="muted">אין עדיין משימות.</p>'}</div>`;
   }else if(S.tab==='day'){
     const k=S.dkid,d=S.ddate,doc=dayDoc(k,d),dow=pd(d).getDay(),closed=!!doc?.closed,past=d<S.today;
     const tpl=(S.tpl[k]||[]).filter(t=>(t.days||[]).includes(dow)),rem=doc?.removed||[],add=doc?.added||[];
@@ -473,6 +478,8 @@ document.addEventListener('click',e=>{
   else if(a==='pic')document.getElementById('p-icon').value=id;
   else if(a==='allkids')document.querySelectorAll('input[name=f-kid]').forEach(i=>i.checked=true);
   else if(a==='cancel'){S.edit=null;openTab()}
+  else if(a==='tmove'){const list=(S.tpl[S.tkid]||[]).slice(),i=list.findIndex(x=>x.id===id);if(i<0)return;const sl=list[i].slot||'morning',d=+b.dataset.dir;
+    let j=i+d;while(j>=0&&j<list.length&&(list[j].slot||'morning')!==sl)j+=d;if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];tplWrite(S.tkid,list)}
   else if(a==='tedit'){S.edit=(S.tpl[S.tkid]||[]).find(t=>t.id===id)||null;openTab();document.getElementById('tf')?.scrollIntoView({behavior:'smooth'})}
   else if(a==='tdel'){const t=(S.tpl[S.tkid]||[]).find(x=>x.id===id);if(t&&b.dataset.sure){tplWrite(S.tkid,(S.tpl[S.tkid]||[]).filter(x=>x.id!==id))}else{b.dataset.sure=1;b.textContent='בטוח?'}}
   else if(a==='dshift'){const d=pd(S.ddate);d.setDate(d.getDate()+(+id));setDdate(ymd(d))}
@@ -496,7 +503,10 @@ document.addEventListener('submit',e=>{
     if(S.tab==='template'){
       if(!t.days.length){toast('בחרו לפחות יום אחד');return}
       const base={title:t.title,icon:t.icon,points:t.points,slot:t.slot,days:t.days};
-      if(S.edit){const list=(S.tpl[S.tkid]||[]).map(x=>x.id===S.edit.id?Object.assign({},x,base):x);tplWrite(S.tkid,list);S.edit=null;openTab()}
+      if(S.edit){const list=(S.tpl[S.tkid]||[]).map(x=>x.id===S.edit.id?Object.assign({},x,base):x);tplWrite(S.tkid,list);
+        const n=(S.edit.title||'').trim(),also=[...document.querySelectorAll('input[name=f-also]:checked')].map(i=>i.value);
+        also.forEach(k=>tplWrite(k,(S.tpl[k]||[]).map(x=>(x.title||'').trim()===n?Object.assign({},x,base):x)));
+        toast(also.length?'נשמר אצל '+(also.length+1)+' בנות':'נשמר');S.edit=null;openTab()}
       else{if(!t.kids.length){toast('בחרו למי המשימה');return}
         t.kids.forEach(k=>tplWrite(k,(S.tpl[k]||[]).concat([Object.assign({id:'t'+rid()},base)])));
         toast(t.kids.length>1?'נוספה ל־'+t.kids.length+' בנות':'המשימה נוספה');fillTask(null)}
