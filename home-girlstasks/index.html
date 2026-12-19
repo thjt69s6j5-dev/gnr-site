@@ -299,7 +299,7 @@ function renderHome(){
       <span class="mini"><i style="width:${n?d/n*100:0}%"></i></span>
       <span class="pg">${n?(d===n?'סיימתי הכל! 🎉':d+' מתוך '+n+' משימות'):'אין משימות היום'} · ⭐ ${avail(k.id)}</span>
     </button>`}).join('')}</div>`;
-  app.innerHTML=`<div class="hero"><div><h1>מי משימות היום?</h1><p>${fmt(S.today)}</p></div>
+  app.innerHTML=`<div class="hero"><div><h1>מה המשימות היום?</h1><p>${fmt(S.today)}</p></div>
     <button class="parent" data-act="pinopen">🔒 הורים</button></div>${body}`;
 }
 function curSlot(){const h=new Date().getHours();return h<12?'morning':h<17?'afternoon':'evening'}
