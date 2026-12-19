@@ -1,8 +1,6 @@
-// Home girls tasks: static page + JSON document store in a SQLite Durable Object.
+// Home girls tasks: static page + JSON document store in D1.
 // Access (Cloudflare Zero Trust) sits in front of the hostname; the Worker also checks the Access JWT.
 import HTML from "./index.html";
-import SEED from "./seed.json";
-import { DurableObject } from "cloudflare:workers";
 
 const json = (v, s = 200) => new Response(JSON.stringify(v), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
@@ -15,7 +13,7 @@ async function accessEmail(req, env) {
     const [h, p, sig] = tok.split(".");
     const head = JSON.parse(new TextDecoder().decode(b64u(h)));
     const body = JSON.parse(new TextDecoder().decode(b64u(p)));
-    if (!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(body.iss || "")) return null;
+    if (body.iss !== env.ACCESS_ISS) return null;
     const aud = Array.isArray(body.aud) ? body.aud : [body.aud];
     if (!env.ACCESS_AUD || !aud.includes(env.ACCESS_AUD)) return null;
     if (!body.exp || body.exp * 1000 < Date.now()) return null;
@@ -36,10 +34,7 @@ export default {
     const url = new URL(req.url);
     const email = env.DEV_NO_AUTH === "1" ? "dev" : await accessEmail(req, env);
     if (!email) return new Response("Forbidden", { status: 403 });
-    if (url.pathname.startsWith("/api/")) {
-      const stub = env.STORE.get(env.STORE.idFromName("main"));
-      return stub.fetch(req);
-    }
+    if (url.pathname.startsWith("/api/")) return api(req, url, env.DB);
     if (url.pathname === "/manifest.webmanifest") return new Response(JSON.stringify({
       name: "המשימות שלי", short_name: "משימות", start_url: "/", display: "standalone", dir: "rtl", lang: "he",
       background_color: "#e6f4ff", theme_color: "#ff5d73"
@@ -51,53 +46,40 @@ export default {
 const colOf = p => p.split("/").slice(0, -1).join("/");
 const validPath = p => typeof p === "string" && /^[A-Za-z0-9_.~:@+-]+(\/[A-Za-z0-9_.~:@+-]+)*$/.test(p) && p.split("/").length % 2 === 0 && p.length < 500;
 function merge(a, b) { for (const k in b) { const v = b[k]; if (v && typeof v === "object" && !Array.isArray(v) && a[k] && typeof a[k] === "object" && !Array.isArray(a[k])) merge(a[k], v); else a[k] = v; } return a; }
+const ver = async db => (await db.prepare("SELECT v FROM meta WHERE k='ver'").first("v")) || 0;
+const getDoc = async (db, p) => { const r = await db.prepare("SELECT data FROM docs WHERE path=?").bind(p).first(); return r ? JSON.parse(r.data) : null; };
+const putStmt = (db, p, d) => db.prepare("INSERT INTO docs(path,col,data,updated) VALUES(?,?,?,?) ON CONFLICT(path) DO UPDATE SET data=excluded.data, updated=excluded.updated").bind(p, colOf(p), JSON.stringify(d), Date.now());
 
-export class Store extends DurableObject {
-  constructor(ctx, env) {
-    super(ctx, env);
-    this.sql = ctx.storage.sql;
-    this.sql.exec("CREATE TABLE IF NOT EXISTS docs(path TEXT PRIMARY KEY, col TEXT NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL)");
-    this.sql.exec("CREATE INDEX IF NOT EXISTS docs_col ON docs(col)");
-    this.sql.exec("CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v INTEGER)");
-    // One-time import of the starting data when the store is empty.
-    if (!this.sql.exec("SELECT 1 FROM docs LIMIT 1").toArray().length) for (const o of (SEED && SEED.ops) || []) this.put(o.path, o.data);
-  }
-  ver() { return this.sql.exec("SELECT v FROM meta WHERE k='ver'").toArray()[0]?.v || 0; }
-  bump() { this.sql.exec("INSERT INTO meta(k,v) VALUES('ver',1) ON CONFLICT(k) DO UPDATE SET v=v+1"); }
-  get(path) { const r = this.sql.exec("SELECT data FROM docs WHERE path=?", path).toArray()[0]; return r ? JSON.parse(r.data) : null; }
-  put(path, data) { this.sql.exec("INSERT INTO docs(path,col,data,updated) VALUES(?,?,?,?) ON CONFLICT(path) DO UPDATE SET data=excluded.data, updated=excluded.updated", path, colOf(path), JSON.stringify(data), Date.now()); }
-  query(col, where) {
-    return this.sql.exec("SELECT path,data FROM docs WHERE col=?", col).toArray()
-      .map(r => ({ path: r.path, data: JSON.parse(r.data) }))
-      .filter(d => (where || []).every(([f, v]) => d.data[f] === v));
-  }
-  async fetch(req) {
-    const url = new URL(req.url);
-    if (url.pathname === "/api/v") return json({ v: this.ver() });
-    let body; try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
-    if (url.pathname === "/api/q") {
-      const out = (body.q || []).slice(0, 64).map(q => q.path ? (validPath(q.path) ? { data: this.get(q.path) } : { error: "path" })
-        : { docs: this.query(String(q.col || ""), q.where) });
-      return json({ v: this.ver(), r: out });
+async function api(req, url, db) {
+  if (url.pathname === "/api/v") return json({ v: await ver(db) });
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+  let body; try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+  if (url.pathname === "/api/q") {
+    const out = [];
+    for (const q of (body.q || []).slice(0, 64)) {
+      if (q.path) { out.push(validPath(q.path) ? { data: await getDoc(db, q.path) } : { error: "path" }); continue; }
+      const { results } = await db.prepare("SELECT path,data FROM docs WHERE col=?").bind(String(q.col || "")).all();
+      out.push({ docs: results.map(r => ({ path: r.path, data: JSON.parse(r.data) })).filter(d => (q.where || []).every(([f, v]) => d.data[f] === v)) });
     }
-    if (url.pathname === "/api/w") {
-      const res = [];
-      try {
-        this.ctx.storage.transactionSync(() => {
-          for (const o of (body.ops || []).slice(0, 50)) {
-            if (o.op === "add") { const p = String(o.col) + "/" + crypto.randomUUID().replace(/-/g, "").slice(0, 16); if (!validPath(p)) throw new Error("path"); this.put(p, o.data || {}); res.push({ path: p }); continue; }
-            if (!validPath(o.path)) throw new Error("path");
-            if (o.op === "set") this.put(o.path, o.data || {});
-            else if (o.op === "update") { const cur = this.get(o.path); if (!cur) throw new Error("missing"); this.put(o.path, merge(cur, o.data || {})); }
-            else if (o.op === "delete") this.sql.exec("DELETE FROM docs WHERE path=?", o.path);
-            else throw new Error("op");
-            res.push({ path: o.path });
-          }
-          this.bump();
-        });
-      } catch (e) { return json({ error: String(e.message || e) }, 400); }
-      return json({ v: this.ver(), r: res });
-    }
-    return json({ error: "not found" }, 404);
+    return json({ v: await ver(db), r: out });
   }
+  if (url.pathname === "/api/w") {
+    const stmts = [], res = [];
+    try {
+      for (const o of (body.ops || []).slice(0, 50)) {
+        if (o.op === "add") { const p = String(o.col) + "/" + crypto.randomUUID().replace(/-/g, "").slice(0, 16); if (!validPath(p)) throw new Error("path"); stmts.push(putStmt(db, p, o.data || {})); res.push({ path: p }); continue; }
+        if (!validPath(o.path)) throw new Error("path");
+        if (o.op === "set") stmts.push(putStmt(db, o.path, o.data || {}));
+        else if (o.op === "update") { const cur = await getDoc(db, o.path); if (!cur) throw new Error("missing"); stmts.push(putStmt(db, o.path, merge(cur, o.data || {}))); }
+        else if (o.op === "delete") stmts.push(db.prepare("DELETE FROM docs WHERE path=?").bind(o.path));
+        else throw new Error("op");
+        res.push({ path: o.path });
+      }
+    } catch (e) { return json({ error: String(e.message || e) }, 400); }
+    stmts.push(db.prepare("INSERT INTO meta(k,v) VALUES('ver',1) ON CONFLICT(k) DO UPDATE SET v=v+1"));
+    await db.batch(stmts);
+    return json({ v: await ver(db), r: res });
+  }
+  return json({ error: "not found" }, 404);
 }
+
