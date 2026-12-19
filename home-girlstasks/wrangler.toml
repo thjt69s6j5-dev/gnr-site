@@ -1,0 +1,14 @@
+name = "home-girlstasks"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "home-girlstasks.gnr-solutions.co.il", custom_domain = true }]
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }]
+
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Store"]
