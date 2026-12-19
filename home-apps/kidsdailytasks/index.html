@@ -294,6 +294,7 @@ function sayLocal(text){try{const u=new SpeechSynthesisUtterance(text);u.lang='h
 
 /* ---------- views ---------- */
 function render(){
+  if(S.view==='families')return;
   if(S.view==='kid'&&kidOf(S.kid))return renderKid();
   if(S.view==='admin'&&S.admin)return renderAdminData();
   renderHome();
@@ -311,7 +312,7 @@ function renderHome(){
       <span class="pg">${n?(d===n?'סיימתי הכל! 🎉':d+' מתוך '+n+' משימות'):'אין משימות היום'} · ⭐ ${avail(k.id)}</span>
     </button>`}).join('')}</div>`;
   if(S.db&&S.cfgOk&&!S.cfg)body=`<div class="empty"><div style="font-size:56px">🌞</div><h2>ברוכים הבאים!</h2><p>עוד לא הוגדרו ילדים ומשימות.</p><button class="want" data-act="setup">בואו נתחיל</button></div>`;
-  app.innerHTML=`${S.me?.super?`<div class="owner"><span>מנהלת · ${esc(S.family?.name||'')}</span><button class="ghost" data-act="switchfam">🔁 החלפת משפחה</button><a class="ghost" href="/">🏠 Home Apps</a></div>`:''}
+  app.innerHTML=`${S.me?.super?`<div class="owner"><span>מנהלת · ${esc(S.family?.name||'')}</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="ghost" data-act="switchfam">🔁 החלפת משפחה</button><button class="ghost" data-act="famadmin">👨‍👩‍👧 ניהול משפחות</button><a class="ghost" href="/">🏠 Home Apps</a></span></div>`:''}
     <div class="hero"><div>${S.family?`<p class="fam">${esc(S.family.name)}</p>`:''}<h1>מה המשימות היום?</h1><p>${fmt(S.today)}</p></div>
     <button class="parent" data-act="pinopen">🔒 הורים</button></div>${body}`;
 }
@@ -504,6 +505,9 @@ document.addEventListener('click',e=>{
   else if(a==='fam'){try{localStorage.setItem('kdt.family',id)}catch(e){}location.reload()}
   else if(a==='switchfam'){try{localStorage.removeItem('kdt.family')}catch(e){}location.reload()}
   else if(a==='setup')setupFamily();
+  else if(a==='famadmin')famAdmin();
+  else if(a==='famback'){location.reload()}
+  else if(a==='fdis'||a==='fdel'||a==='mrem')famAct(a,b);
   else if(a==='pinclose')pinClose();
   else if(a==='pk')pinKey(id);
   else if(a==='logout'){S.admin=false;renderHome()}
@@ -654,20 +658,58 @@ function start(d){
   boot();
 }
 async function boot(){
-  try{const r=await fetch('hub/me',{cache:'no-store'});if(!r.ok)throw 0;S.me=await r.json()}
+  try{const r=await fetch('me',{cache:'no-store'});if(!r.ok)throw 0;S.me=await r.json()}
   catch(e){S.err='לא מצליח להתחבר כרגע. נסו לרענן את הדף.';app.innerHTML=`<div class="empty">${S.err}</div>`;return}
   if(S.me.super){
     let f='';try{f=localStorage.getItem('kdt.family')||''}catch(e){}
     if(!(S.me.families||[]).some(x=>x.id===f))return renderPickFamily();
     FAMILY=f;S.family=S.me.families.find(x=>x.id===f);
-  }else S.family=S.me.family;
+  }else{
+    S.family=S.me.family;
+    if(!S.family){app.innerHTML=`<div class="empty" style="margin-top:40px"><div style="font-size:56px">🏡</div><h2>עוד רגע…</h2><p>המייל ${esc(S.me.email)} עוד לא שויך למשפחה.<br>פנו למי ששלח לכם את הקישור.</p></div>`;return}
+  }
   render();connect();
 }
+/* ---------- owner: families of this app ---------- */
+let FA={families:[],members:[]};
+async function fapi(path,body){const r=await fetch('admin/'+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'שגיאה');return j}
+async function famAdmin(){S.view='families';try{FA=await fapi('state')}catch(e){toast(e.message);return}renderFam()}
+function renderFam(){
+  app.innerHTML=`<div class="abar"><h1>ניהול משפחות</h1><button class="ghost" data-act="famback">חזרה ←</button></div>
+    <p class="note">כל משפחה מנהלת נתונים משלה. המיילים שמשויכים כאן צריכים גם הרשאה לאפליקציה ב-Home Apps.</p>
+    <form class="card form" data-f="add"><h3>משפחה חדשה</h3><div class="row"><label>שם המשפחה<input name="name" maxlength="60" placeholder="לדוגמה: משפחת כהן" required autocomplete="off"></label><button class="primary">הוספה</button></div></form>
+    ${FA.families.map(f=>{const ms=FA.members.filter(m=>m.family_id===f.id);return `<div class="card" style="${f.disabled?'opacity:.6':''}">
+      <form class="form" data-f="ren" data-id="${esc(f.id)}"><div class="row"><label>שם${f.disabled?' (מושבתת)':''}<input name="name" maxlength="60" required></label><button class="ghost">שמירת שם</button>
+        <button type="button" class="ghost" data-act="fdis" data-id="${esc(f.id)}">${f.disabled?'הפעלה':'השבתה'}</button><button type="button" class="nob" data-act="fdel" data-id="${esc(f.id)}">מחיקה</button></div></form>
+      <div class="list">${ms.map(m=>`<div class="it"><span class="tt" dir="ltr" style="text-align:right">${esc(m.email)}</span><span class="acts"><button class="nob" data-act="mrem" data-id="${esc(m.email)}">הוצאה</button></span></div>`).join('')||'<p class="note">אין עדיין מיילים במשפחה.</p>'}</div>
+      <form class="form" data-f="mem" data-id="${esc(f.id)}" style="margin-top:10px"><div class="row"><label>הוספת מייל למשפחה<input name="email" type="email" dir="ltr" required autocomplete="off"></label><button class="primary">הוספה</button></div></form>
+    </div>`}).join('')||'<div class="empty">עוד אין משפחות.</div>'}`;
+  app.querySelectorAll('form[data-f=ren]').forEach(f=>{f.elements.name.value=FA.families.find(x=>x.id===f.dataset.id)?.name||''});
+}
+async function famAct(a,b){
+  const id=b.dataset.id;
+  try{
+    if(a==='fdis'){const f=FA.families.find(x=>x.id===id);await fapi('family',{id,name:f.name,disabled:!f.disabled})}
+    else if(a==='fdel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='בטוח? כל הנתונים שלה יימחקו';return}await fapi('family/delete',{id});toast('המשפחה נמחקה')}
+    else if(a==='mrem'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='בטוח?';return}await fapi('member/delete',{email:id})}
+    famAdmin();
+  }catch(e){toast(e.message)}
+}
+document.addEventListener('submit',async e=>{
+  const f=e.target.closest('form[data-f]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();
+  try{
+    if(f.dataset.f==='add'){await fapi('family',{name:f.elements.name.value});toast('המשפחה נוספה')}
+    else if(f.dataset.f==='ren'){const fam=FA.families.find(x=>x.id===f.dataset.id);await fapi('family',{id:fam.id,name:f.elements.name.value,disabled:!!fam.disabled});toast('נשמר')}
+    else if(f.dataset.f==='mem'){await fapi('member',{email:f.elements.email.value,family_id:f.dataset.id});toast('המייל נוסף למשפחה')}
+    famAdmin();
+  }catch(err){toast(err.message)}
+},true);
 function renderPickFamily(){
   const fs=S.me.families||[];
-  app.innerHTML=`<div class="hero"><div><h1>לאיזו משפחה להיכנס?</h1><p>מחוברת כמנהלת: ${esc(S.me.email)}</p></div><a class="parent" href="/">🏠 Home Apps</a></div>
+  app.innerHTML=`<div class="hero"><div><h1>לאיזו משפחה להיכנס?</h1><p>מחוברת כמנהלת: ${esc(S.me.email)}</p></div><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="parent" data-act="famadmin">👨‍👩‍👧 ניהול משפחות</button><a class="parent" href="/">🏠 Home Apps</a></span></div>
     ${fs.length?`<div class="kids">${fs.map((f,i)=>`<button class="kidbtn" style="--k:${COLORS[i%COLORS.length][0]};--kt:${ink(COLORS[i%COLORS.length][0])}" data-act="fam" data-id="${esc(f.id)}"><span class="av">🏡</span><span class="nm">${esc(f.name)}</span></button>`).join('')}</div>`
-    :'<div class="empty">עוד אין משפחות. הקימי משפחה ב-Home Apps.</div>'}`;
+    :'<div class="empty">עוד אין משפחות. הקימי משפחה ב"ניהול משפחות".</div>'}`;
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

@@ -1,7 +1,7 @@
 // Home Apps hub: home.gnr-solutions.co.il
 // - "/" and "/api/admin/*": the owner's admin screen (Cloudflare Access lets only the owner's email in).
 // - "/<app>/...": forwards to that app's own Worker through a service binding, after checking that the
-//   signed-in email may use the app. The app gets the checked identity in x-hub-* headers.
+//   signed-in email may use the app. The app gets the checked email in x-hub-* headers.
 import ADMIN from "./admin.html";
 
 const APPS = [
@@ -62,74 +62,41 @@ export default {
 async function appRequest(req, env, url, app) {
   const base = "/" + app.id;
   if (url.pathname === base) return Response.redirect(url.origin + base + "/", 301);
-  const isApi = url.pathname.startsWith(base + "/api/");
+  const isApi = !url.pathname.endsWith("/") && !/\.(png|webmanifest|html)$/.test(url.pathname);
   const who = await access(req, env);
   if (!who || !(who.aud.includes(env[app.aud]) || who.aud.includes(env.ROOT_AUD))) return deny(who?.email, isApi);
   const sup = isSuper(env, who.email);
-  let family = null;
-  if (sup) {
-    const want = req.headers.get("x-family") || "";
-    if (want) family = await env.DB.prepare("SELECT id,name FROM families WHERE id=?").bind(want).first();
-  } else {
-    const m = await env.DB.prepare("SELECT m.apps, f.id, f.name, f.disabled FROM members m JOIN families f ON f.id=m.family_id WHERE m.email=?").bind(who.email).first();
+  if (!sup) {
+    const m = await env.DB.prepare("SELECT apps FROM members WHERE email=?").bind(who.email).first();
     let apps = []; try { apps = JSON.parse(m?.apps || "[]"); } catch {}
-    if (!m || m.disabled || !apps.includes(app.id)) return deny(who.email, isApi);
-    family = { id: m.id, name: m.name };
+    if (!apps.includes(app.id)) return deny(who.email, isApi);
   }
-  // The hub answers "who am I" itself; the owner also gets the list of families to choose from.
-  if (url.pathname === base + "/hub/me") {
-    const out = { email: who.email, super: sup, family };
-    if (sup) out.families = (await env.DB.prepare("SELECT id,name FROM families WHERE disabled=0 ORDER BY name").all()).results;
-    return json(out);
-  }
-  if (isApi && !family) return json({ error: "no family" }, 400);
+  // The app gets the checked email; anything inside the app (families etc.) is the app's own business.
   const fwd = new URL(req.url);
   fwd.pathname = url.pathname.slice(base.length) || "/";
   const headers = new Headers(req.headers);
   for (const k of [...headers.keys()]) if (k.startsWith("x-hub-")) headers.delete(k);
   headers.set("x-hub-email", who.email);
   headers.set("x-hub-super", sup ? "1" : "0");
-  if (family) { headers.set("x-hub-family", family.id); headers.set("x-hub-family-name", encodeURIComponent(family.name)); }
   return env[app.binding].fetch(new Request(fwd, { method: req.method, headers, body: req.body, redirect: "manual" }));
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const fid = () => "f" + crypto.randomUUID().replace(/-/g, "").slice(0, 10);
 async function adminApi(req, env, url) {
   const db = env.DB;
   if (url.pathname === "/api/admin/state") {
-    const families = (await db.prepare("SELECT id,name,disabled,created FROM families ORDER BY name").all()).results;
-    const members = (await db.prepare("SELECT email,family_id,apps,created FROM members ORDER BY email").all()).results.map(m => ({ ...m, apps: JSON.parse(m.apps || "[]") }));
-    return json({ origin: url.origin, apps: APPS.map(a => ({ id: a.id, name: a.name, icon: a.icon, url: url.origin + "/" + a.id + "/" })), families, members });
+    const members = (await db.prepare("SELECT email,apps,created FROM members ORDER BY email").all()).results.map(m => ({ ...m, apps: JSON.parse(m.apps || "[]") }));
+    return json({ apps: APPS.map(a => ({ id: a.id, name: a.name, icon: a.icon, url: url.origin + "/" + a.id + "/" })), members });
   }
   if (req.method !== "POST" || !(req.headers.get("content-type") || "").includes("application/json")) return json({ error: "method" }, 405);
   const b = await req.json().catch(() => ({}));
   const appIds = APPS.map(a => a.id);
-  if (url.pathname === "/api/admin/family") {
-    const name = String(b.name || "").trim().slice(0, 60);
-    if (!name) return json({ error: "חסר שם משפחה" }, 400);
-    if (b.id) await db.prepare("UPDATE families SET name=?, disabled=? WHERE id=?").bind(name, b.disabled ? 1 : 0, String(b.id)).run();
-    else { const id = fid(); await db.prepare("INSERT INTO families(id,name,disabled,created) VALUES(?,?,0,?)").bind(id, name, Date.now()).run(); return json({ ok: true, id }); }
-    return json({ ok: true });
-  }
-  if (url.pathname === "/api/admin/family/delete") {
-    const n = await db.prepare("SELECT COUNT(*) n FROM members WHERE family_id=?").bind(String(b.id)).first("n");
-    if (n) return json({ error: "קודם צריך להסיר את המיילים של המשפחה" }, 400);
-    await db.prepare("DELETE FROM families WHERE id=?").bind(String(b.id)).run();
-    return json({ ok: true });
-  }
   if (url.pathname === "/api/admin/member") {
     const email = String(b.email || "").trim().toLowerCase();
     if (!EMAIL.test(email)) return json({ error: "המייל לא תקין" }, 400);
-    let family = String(b.family_id || "");
-    if (!family && String(b.new_family || "").trim()) {
-      family = fid();
-      await db.prepare("INSERT INTO families(id,name,disabled,created) VALUES(?,?,0,?)").bind(family, String(b.new_family).trim().slice(0, 60), Date.now()).run();
-    }
-    if (!family || !await db.prepare("SELECT 1 FROM families WHERE id=?").bind(family).first()) return json({ error: "צריך לבחור משפחה" }, 400);
     const apps = (Array.isArray(b.apps) ? b.apps : []).filter(a => appIds.includes(a));
-    await db.prepare("INSERT INTO members(email,family_id,apps,created) VALUES(?,?,?,?) ON CONFLICT(email) DO UPDATE SET family_id=excluded.family_id, apps=excluded.apps")
-      .bind(email, family, JSON.stringify(apps), Date.now()).run();
+    await db.prepare("INSERT INTO members(email,family_id,apps,created) VALUES(?,'',?,?) ON CONFLICT(email) DO UPDATE SET apps=excluded.apps")
+      .bind(email, JSON.stringify(apps), Date.now()).run();
     return json({ ok: true });
   }
   if (url.pathname === "/api/admin/member/delete") {

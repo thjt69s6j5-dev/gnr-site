@@ -1,5 +1,5 @@
 // Kids daily tasks app. Reached only through the Home Apps hub (service binding, no public route):
-// the hub has already checked the signed-in email and tells this Worker which family it belongs to.
+// the hub has already checked that the signed-in email may use this app. Families live here, in the app's own database.
 import HTML from "./index.html";
 import I32 from "./icons/sun-32.png";
 import I180 from "./icons/sun-180.png";
@@ -12,11 +12,25 @@ const json = (v, s = 200) => new Response(JSON.stringify(v), { status: s, header
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (!req.headers.get("x-hub-email")) return new Response("Forbidden", { status: 403 });
+    const email = (req.headers.get("x-hub-email") || "").toLowerCase();
+    if (!email) return new Response("Forbidden", { status: 403 });
+    const sup = req.headers.get("x-hub-super") === "1";
+    const db = env.DB;
+    // Which family this request is for: the owner picks one (x-family); everyone else has the family their email belongs to.
+    const famOf = async () => {
+      if (sup) { const id = req.headers.get("x-family") || ""; return id ? await db.prepare("SELECT id,name FROM families WHERE id=?").bind(id).first() : null; }
+      return await db.prepare("SELECT f.id,f.name FROM fmembers m JOIN families f ON f.id=m.family_id WHERE m.email=? AND f.disabled=0").bind(email).first();
+    };
+    if (url.pathname === "/me") {
+      const out = { email, super: sup, family: await famOf() };
+      if (sup) out.families = (await db.prepare("SELECT id,name FROM families WHERE disabled=0 ORDER BY name").all()).results;
+      return json(out);
+    }
+    if (url.pathname.startsWith("/admin/")) return sup ? familiesAdmin(req, url, db) : json({ error: "forbidden" }, 403);
     if (url.pathname.startsWith("/api/")) {
-      const family = req.headers.get("x-hub-family");
-      if (!family) return json({ error: "no family" }, 400);
-      return api(req, url, env.DB, family);
+      const fam = await famOf();
+      if (!fam) return json({ error: "no family" }, 403);
+      return api(req, url, db, fam.id);
     }
     if (ICONS[url.pathname]) return new Response(ICONS[url.pathname], { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
     if (url.pathname === "/manifest.webmanifest") return new Response(JSON.stringify({
@@ -65,6 +79,44 @@ async function api(req, url, db, fam) {
     stmts.push(db.prepare("INSERT INTO fmeta(family,v) VALUES(?,1) ON CONFLICT(family) DO UPDATE SET v=v+1").bind(fam));
     await db.batch(stmts);
     return json({ v: await ver(), r: res });
+  }
+  return json({ error: "not found" }, 404);
+}
+
+// Owner-only: the families of this app and which emails belong to each.
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+async function familiesAdmin(req, url, db) {
+  if (url.pathname === "/admin/state") {
+    const families = (await db.prepare("SELECT id,name,disabled,created FROM families ORDER BY name").all()).results;
+    const members = (await db.prepare("SELECT email,family_id FROM fmembers ORDER BY email").all()).results;
+    return json({ families, members });
+  }
+  if (req.method !== "POST" || !(req.headers.get("content-type") || "").includes("application/json")) return json({ error: "method" }, 405);
+  const b = await req.json().catch(() => ({}));
+  if (url.pathname === "/admin/family") {
+    const name = String(b.name || "").trim().slice(0, 60);
+    if (!name) return json({ error: "חסר שם משפחה" }, 400);
+    if (b.id) { await db.prepare("UPDATE families SET name=?, disabled=? WHERE id=?").bind(name, b.disabled ? 1 : 0, String(b.id)).run(); return json({ ok: true }); }
+    const id = "f" + crypto.randomUUID().replace(/-/g, "").slice(0, 10);
+    await db.prepare("INSERT INTO families(id,name,disabled,created) VALUES(?,?,0,?)").bind(id, name, Date.now()).run();
+    return json({ ok: true, id });
+  }
+  if (url.pathname === "/admin/family/delete") {
+    const id = String(b.id || "");
+    if (await db.prepare("SELECT 1 FROM fmembers WHERE family_id=?").bind(id).first()) return json({ error: "קודם צריך להוציא את המיילים מהמשפחה" }, 400);
+    await db.batch([db.prepare("DELETE FROM families WHERE id=?").bind(id), db.prepare("DELETE FROM fdocs WHERE family=?").bind(id), db.prepare("DELETE FROM fmeta WHERE family=?").bind(id)]);
+    return json({ ok: true });
+  }
+  if (url.pathname === "/admin/member") {
+    const email = String(b.email || "").trim().toLowerCase();
+    if (!EMAIL.test(email)) return json({ error: "המייל לא תקין" }, 400);
+    if (!await db.prepare("SELECT 1 FROM families WHERE id=?").bind(String(b.family_id || "")).first()) return json({ error: "צריך לבחור משפחה" }, 400);
+    await db.prepare("INSERT INTO fmembers(email,family_id) VALUES(?,?) ON CONFLICT(email) DO UPDATE SET family_id=excluded.family_id").bind(email, String(b.family_id)).run();
+    return json({ ok: true });
+  }
+  if (url.pathname === "/admin/member/delete") {
+    await db.prepare("DELETE FROM fmembers WHERE email=?").bind(String(b.email || "").toLowerCase()).run();
+    return json({ ok: true });
   }
   return json({ error: "not found" }, 404);
 }
