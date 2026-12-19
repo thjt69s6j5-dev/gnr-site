@@ -280,7 +280,7 @@ function dayWrite(k,date,patch){
 }
 const tplWrite=(k,tasks)=>wq('tpl'+k,()=>S.db.doc('templates/'+k).set({tasks}));
 
-let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
+let tt;function toast(m,ms=3200){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
 
 /* ---------- speech ---------- */
 // Words the device voice reads wrongly, written with vowel marks.
@@ -578,12 +578,19 @@ document.addEventListener('submit',e=>{
     saveCfg({kids:ks,pin}).then(()=>toast('נשמר'));
   }
 });
-// Starting point for a new family: settings with code 1234 and a few sample prizes. Kids are added in settings.
+// Starting point for a new family: code 1234, sample prizes, and two sample children with tasks.
 function setupFamily(){
   if(S.cfg)return;
-  wq('cfg',()=>S.db.doc('config/main').set({kids:[],pin:'1234'}));
+  // Two sample children with sample tasks, so a new family sees how things are entered and can edit or delete them.
+  const kg='k'+rid(),kb='k'+rid(),all=[0,1,2,3,4,5,6],wk=[0,1,2,3,4],T=(icon,title,slot,points=1,days=all,say)=>({id:'t'+rid(),title,icon,points,slot,days,...(say?{say}:{})});
+  tplWrite(kg,[T('🪥','לצחצח שיניים','morning'),T('🛏️','לסדר את המיטה','morning'),T('👕👟','להתלבש ולנעול נעליים','morning'),T('🎒','להכין תיק לבית הספר','morning',1,wk),
+    T('📚✏️','להכין שיעורי בית','afternoon',2,wk),T('🩰','חוג (ראשון ושלישי)','afternoon',1,[0,2]),T('🧸','לסדר את החדר','afternoon'),
+    T('🚿','מקלחת','evening'),T('😴',"ללבוש פיג'מה",'evening',1,all,"לִלְבּוֹשׁ פִּיגָ'מָה"),T('📖','לקרוא ספר 15 דקות','evening',2)]);
+  tplWrite(kb,[T('🪥','לצחצח שיניים','morning'),T('👕','להתלבש','morning'),T('🥣','לאכול ארוחת בוקר','morning'),
+    T('🧸','לאסוף צעצועים','afternoon'),T('🍽️','לעזור לערוך שולחן','afternoon'),T('🛁','מקלחת','evening'),T('🪥','לצחצח שיניים לפני השינה','evening')]);
+  wq('cfg',()=>S.db.doc('config/main').set({kids:[{id:kg,name:'ילדה לדוגמה',emoji:'👧',color:COLORS[0][0],young:false,boy:false},{id:kb,name:'ילד קטן לדוגמה',emoji:'👦',color:COLORS[5][0],young:true,boy:true}],pin:'1234'}));
   [['🍦','גלידה',20],['📱','רבע שעה מסך נוספת',15],['🎬','סרט משפחתי',50],['🎢','יום כיף',100]].forEach(([icon,title,cost],i)=>wq('p'+i,()=>S.db.doc('prizes/p'+(i+1)).set({icon,title,cost,order:i})));
-  S.admin=true;S.tab='settings';setTimeout(()=>{openAdmin();toast('קוד ההורים הוא 1234. מומלץ לשנות אותו כאן.')},400);
+  S.admin=true;S.tab='settings';setTimeout(()=>{openAdmin();toast('הוספנו שני ילדים ומשימות לדוגמה, ערכו או מחקו אותם. קוד ההורים: 1234.',6000)},400);
 }
 // Sample daily tasks given to each newly added child; the parents edit them in the weekly template.
 const STARTER=()=>{const all=[0,1,2,3,4,5,6];return [['🪥','לצחצח שיניים','morning'],['🛏️','לסדר את המיטה','morning'],['👕','להתלבש','morning'],['👟','לנעול נעליים','morning'],['🧸','לסדר את החדר','afternoon'],['🚿','מקלחת','evening'],['😴',"ללבוש פיג'מה",'evening'],['🪥','לצחצח שיניים לפני השינה','evening']].map(([icon,title,slot])=>({id:'t'+rid(),title,icon,points:1,slot,days:all}))};
