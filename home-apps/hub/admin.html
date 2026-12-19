@@ -4,64 +4,71 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Home Apps</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=Varela+Round&family=Rubik:wght@600;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231f3a5f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>H</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef3f8,#0e1622);--card:light-dark(#fff,#172233);--ink:light-dark(#14213d,#eef3fb);--mut:light-dark(#5b6b86,#9fb0c9);--line:light-dark(#d6e0ec,#2a3b55);--acc:#ff8a00;--ok:#22a45d;--bad:#e5484d}
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0f1115);--card:light-dark(#fff,#171a21);--ink:light-dark(#111827,#e8eaee);--mut:light-dark(#6b7280,#9aa1ad);--line:light-dark(#e5e7eb,#2a2f3a);--soft:light-dark(#f3f4f6,#1d212a);--acc:light-dark(#1f3a5f,#8fb3e0);--bad:#c2410c}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Varela Round",system-ui,sans-serif}
-h1,h2{font-family:Rubik,sans-serif;margin:0;line-height:1.1}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Heebo,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2{margin:0;line-height:1.2;font-weight:600}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-input{font-size:16px;padding:9px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);min-height:44px;width:100%}
-header{background:#14213d;color:#fff;padding:22px 16px 26px}
-header div{max-width:1100px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-header h1{font-size:clamp(30px,5vw,44px);font-weight:800}
-header p{margin:4px 0 0;opacity:.8}
-header a{color:#fff;opacity:.85;font-size:15px}
-main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
-h2{font-size:22px;margin:0 0 12px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px;margin:0 0 26px}
-.tile{aspect-ratio:1;border-radius:28px;background:linear-gradient(160deg,#7cc8f5,#4ba3e3);color:#14213d;display:grid;grid-template-rows:1fr auto auto;justify-items:center;align-items:center;padding:16px 12px 12px;text-align:center;box-shadow:0 8px 0 #2f7fb8;text-decoration:none;position:relative}
-.tile .ic{font-size:clamp(64px,9vw,84px);line-height:1}
-.tile .nm{font:800 19px/1.2 Rubik,sans-serif;margin:6px 0 10px}
-.tile .bt{display:flex;gap:6px}
-.tile .bt a,.tile .bt button{background:#fff;color:#14213d;border-radius:12px;padding:7px 12px;min-height:40px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center}
-.tile.add{background:var(--card);border:3px dashed var(--line);box-shadow:none;color:var(--mut)}
-.tile.add .nm{font-size:16px;font-weight:600}
-section{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin:0 0 16px}
-.btn{background:#14213d;color:#fff;border-radius:12px;padding:9px 16px;min-height:44px;font-weight:700}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{background:#eef3fb;color:#14213d}}
-:root[data-theme=dark] .btn{background:#eef3fb;color:#14213d}
-.ghost{border:2px solid var(--line);border-radius:12px;padding:7px 14px;min-height:44px;background:var(--card)}
-.nob{border:2px solid var(--bad);color:var(--bad);border-radius:12px;padding:7px 12px;min-height:44px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 10px}
-.row label{display:grid;gap:4px;font-size:14px;color:var(--mut);flex:1 1 260px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);min-height:40px;width:100%;font-size:15px}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+header div{max-width:1040px;margin:0 auto;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{font-size:20px;letter-spacing:.2px}
+header p{margin:2px 0 0;color:var(--mut);font-size:13px}
+header a{color:var(--mut);font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+header a:hover{color:var(--ink)}
+main{max-width:1040px;margin:0 auto;padding:28px 20px 48px}
+h2{font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;margin:0 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:0 0 32px}
+.tile{aspect-ratio:1;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;padding:18px;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.tile:hover{border-color:var(--acc);box-shadow:0 4px 14px rgb(0 0 0/.06)}
+.tile .ic{width:48px;height:48px;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-size:26px}
+.tile .nm{font-weight:600;font-size:16px;line-height:1.3}
+.tile .nm .note{display:inline-block;unicode-bidi:isolate;font-weight:400}
+.tile .bt{display:flex;gap:8px}
+.tile .bt a,.tile .bt button{flex:1;justify-content:center;border-radius:8px;padding:6px 8px;min-height:36px;font-size:14px;font-weight:500;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap;border:1px solid var(--line);color:var(--ink)}
+.tile .bt a{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0f1115)}
+.tile.add{border-style:dashed;background:transparent;justify-content:center;align-items:center;text-align:center;color:var(--mut);gap:8px}
+.tile.add .ic{background:none;font-size:28px;font-weight:300}
+.tile.add .nm{font-weight:400;font-size:14px;color:var(--mut)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+section h2{text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink);margin-bottom:14px}
+.btn{background:var(--acc);color:light-dark(#fff,#0f1115);border-radius:8px;padding:8px 18px;min-height:40px;font-weight:500}
+.ghost{border:1px solid var(--line);border-radius:8px;padding:6px 14px;min-height:36px;font-size:14px}
+.ghost:hover{background:var(--soft)}
+.nob{border:1px solid transparent;color:var(--bad);border-radius:8px;padding:6px 12px;min-height:36px;font-size:14px}
+.nob:hover{border-color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 12px}
+.row label{display:grid;gap:4px;font-size:13px;color:var(--mut);flex:1 1 260px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
 .tog{display:inline-flex}
 .tog input{position:absolute;opacity:0;width:1px;height:1px}
-.tog span{padding:8px 12px;border-radius:12px;border:2px solid var(--line);min-height:44px;display:inline-flex;align-items:center;gap:6px;background:var(--card)}
-.tog input:checked+span{background:var(--ok);border-color:var(--ok);color:#fff}
-.tog input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
-.list{display:grid;gap:8px;margin-top:14px}
-.it{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--bg)}
-.it b{flex:1 1 220px;direction:ltr;text-align:right}
-.badge{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:13px;margin-inline-end:4px}
+.tog span{padding:6px 12px;border-radius:8px;border:1px solid var(--line);min-height:36px;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.tog input:checked+span{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:500}
+.tog input:checked+span::before{content:"✓"}
+.tog input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.list{display:grid;margin-top:20px;border-top:1px solid var(--line)}
+.it{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
+.it b{flex:1 1 220px;direction:ltr;text-align:right;font-weight:500}
+.badge{display:inline-block;background:var(--soft);border-radius:6px;padding:2px 8px;font-size:12.5px;color:var(--mut);margin-inline-end:4px}
 .acts{display:flex;gap:6px;margin-inline-start:auto}
-.note{color:var(--mut);font-size:14px}
-#toast{position:fixed;bottom:16px;inset-inline:16px;margin:auto;max-width:420px;background:#14213d;color:#fff;padding:12px 18px;border-radius:14px;text-align:center;display:none;z-index:9}
+.note{color:var(--mut);font-size:13px}
+#toast{position:fixed;bottom:20px;inset-inline:16px;margin:auto;max-width:380px;background:#111827;color:#fff;padding:10px 16px;border-radius:8px;text-align:center;display:none;z-index:9;font-size:14px}
 #toast.on{display:block}
 </style>
 </head>
 <body>
-<header><div><div><h1>🏠 Home Apps</h1><p>האפליקציות שלי ומי נכנס לכל אחת</p></div><a href="/cdn-cgi/access/logout">יציאה</a></div></header>
+<header><div><div><h1>Home Apps</h1><p>ניהול אפליקציות והרשאות גישה</p></div><a href="/cdn-cgi/access/logout">יציאה</a></div></header>
 <main>
-  <h2>האפליקציות</h2>
+  <h2>אפליקציות</h2>
   <div class="tiles" id="tiles"><p class="note">טוען…</p></div>
   <section>
-    <h2 id="mtitle">הוספת מייל</h2>
+    <h2 id="mtitle">הרשאות גישה</h2>
     <form id="mf">
       <div class="row"><label>מייל<input id="m-email" type="email" required autocomplete="off" dir="ltr"></label></div>
       <div class="chips" id="m-apps"></div>
@@ -83,17 +90,17 @@ async function api(path,body){
 }
 async function load(){try{S=await api('state');render()}catch(e){toast(e.message)}}
 const appOf=id=>S.apps.find(a=>a.id===id);
-const appTogs=sel=>'<span class="note">פתוח ל:</span>'+S.apps.map(a=>`<label class="tog"><input type="checkbox" name="m-app" value="${esc(a.id)}" ${sel.includes(a.id)?'checked':''}><span>${esc(a.icon)} ${esc(a.name)}</span></label>`).join('');
+const appTogs=sel=>'<span class="note">גישה ל:</span>'+S.apps.map(a=>`<label class="tog"><input type="checkbox" name="m-app" value="${esc(a.id)}" ${sel.includes(a.id)?'checked':''}><span>${esc(a.icon)} ${esc(a.name)}</span></label>`).join('');
 function render(){
-  $('tiles').innerHTML=S.apps.map(a=>`<div class="tile"><span class="ic">${esc(a.icon)}</span><span class="nm">${esc(a.name)}</span>
-    <span class="bt"><a href="${esc(a.url)}">כניסה</a><button data-act="copy" data-id="${esc(a.url)}">העתקת לינק</button></span></div>`).join('')+
-    '<div class="tile add"><span class="ic">➕</span><span class="nm">אפליקציה חדשה<br>תיבנה עם Claude</span><span></span></div>';
+  $('tiles').innerHTML=S.apps.map(a=>`<div class="tile"><span class="ic">${esc(a.icon)}</span><span class="nm">${esc(a.name)}<br><span class="note" dir="ltr">/${esc(a.id)}</span></span>
+    <span class="bt"><a href="${esc(a.url)}">פתיחה</a><button data-act="copy" data-id="${esc(a.url)}">העתקת קישור</button></span></div>`).join('')+
+    '<div class="tile add"><span class="ic">+</span><span class="nm">אפליקציה חדשה</span></div>';
   if(!editing)$('m-apps').innerHTML=appTogs(S.apps.map(a=>a.id));
   $('members').innerHTML=S.members.length?S.members.map(m=>`<div class="it"><b>${esc(m.email)}</b>
     <div>${m.apps.length?m.apps.map(id=>`<span class="badge">${esc(appOf(id)?.icon||'')} ${esc(appOf(id)?.name||id)}</span>`).join(''):'<span class="note">אין אפליקציות פתוחות</span>'}</div>
     <div class="acts"><button class="ghost" data-act="medit" data-id="${esc(m.email)}">עריכה</button><button class="nob" data-act="mdel" data-id="${esc(m.email)}">הסרה</button></div></div>`).join(''):'<p class="note">עוד אין מיילים.</p>';
 }
-function resetForm(){editing=null;$('mf').reset();$('m-email').readOnly=false;$('mtitle').textContent='הוספת מייל';$('m-cancel').hidden=true;render()}
+function resetForm(){editing=null;$('mf').reset();$('m-email').readOnly=false;$('mtitle').textContent='הרשאות גישה';$('m-cancel').hidden=true;render()}
 $('m-cancel').addEventListener('click',resetForm);
 $('mf').addEventListener('submit',async e=>{e.preventDefault();
   const body={email:$('m-email').value.trim(),apps:[...document.querySelectorAll('input[name=m-app]:checked')].map(i=>i.value)};
@@ -101,7 +108,7 @@ $('mf').addEventListener('submit',async e=>{e.preventDefault();
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   try{
-    if(a==='copy'){await navigator.clipboard.writeText(id);toast('הלינק הועתק')}
+    if(a==='copy'){await navigator.clipboard.writeText(id);toast('הקישור הועתק')}
     else if(a==='medit'){const m=S.members.find(x=>x.email===id);if(!m)return;editing=id;$('m-email').value=m.email;$('m-email').readOnly=true;
       $('m-apps').innerHTML=appTogs(m.apps);$('mtitle').textContent='עריכת מייל';$('m-cancel').hidden=false;$('mf').scrollIntoView({behavior:'smooth'})}
     else if(a==='mdel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='בטוח?';return}await api('member/delete',{email:id});toast('המייל הוסר');load()}

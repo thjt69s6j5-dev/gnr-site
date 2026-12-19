@@ -478,7 +478,7 @@ function renderAdminData(){
 
 /* ---------- pin ---------- */
 let pinv='';
-function pinOpen(){if(S.me?.super){S.admin=true;openAdmin();return}pinv='';drawPin();document.getElementById('pin').classList.add('on')}
+function pinOpen(){pinv='';drawPin();document.getElementById('pin').classList.add('on')}
 function pinClose(){document.getElementById('pin').classList.remove('on')}
 function drawPin(){document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('f',i<pinv.length))}
 document.getElementById('keys').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button data-act="pk" data-id="${k}">${k}</button>`:'<span></span>').join('');
