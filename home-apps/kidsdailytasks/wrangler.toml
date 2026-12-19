@@ -1,0 +1,12 @@
+name = "kidsdailytasks"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+# No public address: reached only from the Home Apps hub through a service binding.
+workers_dev = false
+preview_urls = false
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }, { type = "Data", globs = ["**/*.png"], fallthrough = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kidsdailytasks"
+database_id = "a625dcc7-0cc9-44be-88c6-10184f9e7d4b"

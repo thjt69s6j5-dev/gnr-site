@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home Apps</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Varela+Round&family=Rubik:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3f8,#0e1622);--card:light-dark(#fff,#172233);--ink:light-dark(#14213d,#eef3fb);--mut:light-dark(#5b6b86,#9fb0c9);--line:light-dark(#d6e0ec,#2a3b55);--acc:#ff8a00;--ok:#22a45d;--bad:#e5484d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Varela Round",system-ui,sans-serif}
+h1,h2{font-family:Rubik,sans-serif;margin:0;line-height:1.1}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font-size:16px;padding:9px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);min-height:44px;width:100%}
+header{background:#14213d;color:#fff;padding:22px 16px 26px}
+header div{max-width:1100px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:clamp(30px,5vw,44px);font-weight:800}
+header p{margin:4px 0 0;opacity:.8}
+header a{color:#fff;opacity:.85;font-size:15px}
+main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
+section{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin:0 0 16px}
+section h2{font-size:22px;margin:0 0 12px}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.app{border:2px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px}
+.app .t{display:flex;gap:10px;align-items:center;font-weight:700;font-size:19px}
+.app .t span{font-size:34px}
+.link{display:flex;gap:6px;align-items:center;background:var(--bg);border-radius:12px;padding:6px 6px 6px 12px}
+.link code{flex:1;direction:ltr;text-align:left;font-size:14px;overflow-wrap:anywhere}
+.btn{background:#14213d;color:#fff;border-radius:12px;padding:9px 16px;min-height:44px;font-weight:700}
+:root[data-theme=dark] .btn{background:#eef3fb;color:#14213d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{background:#eef3fb;color:#14213d}}
+.ghost{border:2px solid var(--line);border-radius:12px;padding:7px 14px;min-height:44px;background:var(--card)}
+.nob{border:2px solid var(--bad);color:var(--bad);border-radius:12px;padding:7px 12px;min-height:44px}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 10px}
+.row label{display:grid;gap:4px;font-size:14px;color:var(--mut);flex:1 1 220px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.tog{display:inline-flex}
+.tog input{position:absolute;opacity:0;width:1px;height:1px}
+.tog span{padding:8px 12px;border-radius:12px;border:2px solid var(--line);min-height:44px;display:inline-flex;align-items:center;gap:6px;background:var(--card)}
+.tog input:checked+span{background:var(--ok);border-color:var(--ok);color:#fff}
+.tog input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.list{display:grid;gap:8px}
+.it{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--bg)}
+.it .main{flex:1 1 220px}
+.it b{display:block;direction:ltr;text-align:right}
+.it small{color:var(--mut)}
+.it.off{opacity:.55}
+.badge{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:13px;margin-inline-end:4px}
+.acts{display:flex;gap:6px;margin-inline-start:auto;flex-wrap:wrap}
+.note{color:var(--mut);font-size:14px}
+#toast{position:fixed;bottom:16px;inset-inline:16px;margin:auto;max-width:420px;background:#14213d;color:#fff;padding:12px 18px;border-radius:14px;text-align:center;display:none;z-index:9}
+#toast.on{display:block}
+</style>
+</head>
+<body>
+<header><div><div><h1>🏠 Home Apps</h1><p>ניהול האפליקציות, המשפחות והגישה</p></div><a href="/cdn-cgi/access/logout">יציאה</a></div></header>
+<main>
+  <section><h2>האפליקציות</h2><div class="apps" id="apps"><p class="note">טוען…</p></div></section>
+  <section>
+    <h2 id="mtitle">הוספת מייל</h2>
+    <form id="mf">
+      <div class="row"><label>מייל<input id="m-email" type="email" required autocomplete="off" dir="ltr"></label>
+        <label>משפחה<select id="m-family"></select></label>
+        <label id="m-newwrap" hidden>שם המשפחה החדשה<input id="m-new" maxlength="60" placeholder="לדוגמה: משפחת כהן" autocomplete="off"></label></div>
+      <div class="chips" id="m-apps"></div>
+      <div class="row"><button class="btn">שמירה</button><button type="button" class="ghost" id="m-cancel" hidden>ביטול</button></div>
+    </form>
+  </section>
+  <section><h2>מיילים והרשאות</h2><div class="list" id="members"></div></section>
+  <section><h2>משפחות</h2>
+    <form id="ff" class="row"><label>משפחה חדשה<input id="f-name" maxlength="60" placeholder="לדוגמה: משפחת לוי" autocomplete="off"></label><button class="btn">הוספה</button></form>
+    <div class="list" id="families"></div>
+    <p class="note">נתוני המשפחה בתוך האפליקציות (משימות, כוכבים וכו') נשמרים גם אם מסירים את המיילים שלה.</p>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={apps:[],families:[],members:[]},editing=null,tt;
+function toast(m){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),3000)}
+async function api(path,body){
+  const r=await fetch('/api/admin/'+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'שגיאה');return j;
+}
+async function load(){try{S=await api('state');render()}catch(e){toast(e.message)}}
+const famName=id=>S.families.find(f=>f.id===id)?.name||'—';
+const appOf=id=>S.apps.find(a=>a.id===id);
+function render(){
+  $('apps').innerHTML=S.apps.map(a=>`<div class="app"><div class="t"><span>${esc(a.icon)}</span>${esc(a.name)}</div>
+    <div class="link"><code>${esc(a.url)}</code><button class="ghost" data-act="copy" data-id="${esc(a.url)}">העתקה</button></div>
+    <div><a class="btn" href="${esc(a.url)}">כניסה</a> <span class="note">${S.members.filter(m=>m.apps.includes(a.id)).length} מיילים עם גישה</span></div></div>`).join('');
+  const sel=$('m-family'),cur=sel.value;
+  sel.innerHTML=S.families.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}${f.disabled?' (מושבתת)':''}</option>`).join('')+'<option value="">➕ משפחה חדשה…</option>';
+  if([...sel.options].some(o=>o.value===cur))sel.value=cur;else if(!S.families.length)sel.value='';
+  $('m-newwrap').hidden=sel.value!=='';
+  if(!$('m-apps').children.length||!editing)$('m-apps').innerHTML='<span class="note">פתוח ל:</span>'+S.apps.map(a=>`<label class="tog"><input type="checkbox" name="m-app" value="${esc(a.id)}" checked><span>${esc(a.icon)} ${esc(a.name)}</span></label>`).join('');
+  $('members').innerHTML=S.members.length?S.members.map(m=>`<div class="it"><div class="main"><b>${esc(m.email)}</b><small>${esc(famName(m.family_id))}</small></div>
+    <div>${m.apps.length?m.apps.map(id=>`<span class="badge">${esc(appOf(id)?.icon||'')} ${esc(appOf(id)?.name||id)}</span>`).join(''):'<span class="note">אין אפליקציות פתוחות</span>'}</div>
+    <div class="acts"><button class="ghost" data-act="medit" data-id="${esc(m.email)}">עריכה</button><button class="nob" data-act="mdel" data-id="${esc(m.email)}">הסרה</button></div></div>`).join(''):'<p class="note">עוד אין מיילים. הוסיפי מייל למעלה.</p>';
+  $('families').innerHTML=S.families.length?S.families.map(f=>`<div class="it ${f.disabled?'off':''}"><div class="main"><strong>${esc(f.name)}</strong> <small>${S.members.filter(m=>m.family_id===f.id).length} מיילים${f.disabled?' · מושבתת':''}</small></div>
+    <div class="acts"><button class="ghost" data-act="fren" data-id="${esc(f.id)}">שינוי שם</button><button class="ghost" data-act="fdis" data-id="${esc(f.id)}">${f.disabled?'הפעלה':'השבתה'}</button><button class="nob" data-act="fdel" data-id="${esc(f.id)}">מחיקה</button></div></div>`).join(''):'<p class="note">עוד אין משפחות.</p>';
+}
+function resetForm(){editing=null;$('mf').reset();$('m-email').readOnly=false;$('mtitle').textContent='הוספת מייל';$('m-cancel').hidden=true;$('m-apps').innerHTML='';render()}
+$('m-family').addEventListener('change',()=>{$('m-newwrap').hidden=$('m-family').value!==''});
+$('m-cancel').addEventListener('click',resetForm);
+$('mf').addEventListener('submit',async e=>{e.preventDefault();
+  const body={email:$('m-email').value.trim(),family_id:$('m-family').value,new_family:$('m-new').value.trim(),apps:[...document.querySelectorAll('input[name=m-app]:checked')].map(i=>i.value)};
+  try{await api('member',body);toast(editing?'נשמר':'המייל נוסף');resetForm();load()}catch(err){toast(err.message)}});
+$('ff').addEventListener('submit',async e=>{e.preventDefault();const name=$('f-name').value.trim();if(!name)return;
+  try{await api('family',{name});$('f-name').value='';toast('המשפחה נוספה');load()}catch(err){toast(err.message)}});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  try{
+    if(a==='copy'){await navigator.clipboard.writeText(id);toast('הלינק הועתק')}
+    else if(a==='medit'){const m=S.members.find(x=>x.email===id);if(!m)return;editing=id;$('m-email').value=m.email;$('m-email').readOnly=true;$('m-family').value=m.family_id;$('m-newwrap').hidden=true;
+      $('m-apps').innerHTML='<span class="note">פתוח ל:</span>'+S.apps.map(x=>`<label class="tog"><input type="checkbox" name="m-app" value="${esc(x.id)}" ${m.apps.includes(x.id)?'checked':''}><span>${esc(x.icon)} ${esc(x.name)}</span></label>`).join('');
+      $('mtitle').textContent='עריכת מייל';$('m-cancel').hidden=false;$('mf').scrollIntoView({behavior:'smooth'})}
+    else if(a==='mdel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='בטוח?';return}await api('member/delete',{email:id});toast('המייל הוסר');load()}
+    else if(a==='fren'){const f=S.families.find(x=>x.id===id);const row=b.closest('.it');row.querySelector('.main').innerHTML=`<form class="row" data-ren="${esc(id)}" style="margin:0"><label>שם חדש<input value="${esc(f.name)}" maxlength="60"></label><button class="btn">שמירה</button></form>`;row.querySelector('input').focus()}
+    else if(a==='fdis'){const f=S.families.find(x=>x.id===id);await api('family',{id,name:f.name,disabled:!f.disabled});load()}
+    else if(a==='fdel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='בטוח?';return}await api('family/delete',{id});toast('המשפחה נמחקה');load()}
+  }catch(err){toast(err.message)}
+});
+document.addEventListener('submit',async e=>{const f=e.target.closest('[data-ren]');if(!f)return;e.preventDefault();const id=f.dataset.ren,fam=S.families.find(x=>x.id===id);
+  try{await api('family',{id,name:f.querySelector('input').value,disabled:!!fam.disabled});toast('נשמר');load()}catch(err){toast(err.message)}});
+load();
+}
+</script>
+</body>
+</html>

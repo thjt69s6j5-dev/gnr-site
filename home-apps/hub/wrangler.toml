@@ -1,0 +1,22 @@
+name = "home-apps"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "home.gnr-solutions.co.il", custom_domain = true }]
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }]
+
+[vars]
+ACCESS_ISS = "https://bitter-river-efbd.cloudflareaccess.com"
+ROOT_AUD = "32479f3fd7e269c1a58e8b6cd6950b1d541f5b4173788a0caddd368b8b12e4b1"
+APP_AUD_KIDSDAILYTASKS = "ab44e13d2d045d3f982564682ea12517bea117827428ac64ab2982f85f0c1766"
+SUPER_EMAILS = "liran.shchori@gmail.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "home-apps"
+database_id = "6726fac4-4252-4c78-bafc-3d591844f1dc"
+
+[[services]]
+binding = "KIDSDAILYTASKS"
+service = "kidsdailytasks"
