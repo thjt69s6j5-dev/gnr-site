@@ -1,6 +1,11 @@
 // Home girls tasks: static page + JSON document store in D1.
 // Access (Cloudflare Zero Trust) sits in front of the hostname; the Worker also checks the Access JWT.
 import HTML from "./index.html";
+import I32 from "./icons/sun-32.png";
+import I180 from "./icons/sun-180.png";
+import I192 from "./icons/sun-192.png";
+import I512 from "./icons/sun-512.png";
+const ICONS = { "/icons/sun-32.png": I32, "/icons/sun-180.png": I180, "/icons/sun-192.png": I192, "/icons/sun-512.png": I512 };
 
 const json = (v, s = 200) => new Response(JSON.stringify(v), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
@@ -35,9 +40,11 @@ export default {
     const email = env.DEV_NO_AUTH === "1" ? "dev" : await accessEmail(req, env);
     if (!email) return new Response("Forbidden", { status: 403 });
     if (url.pathname.startsWith("/api/")) return api(req, url, env.DB);
+    if (ICONS[url.pathname]) return new Response(ICONS[url.pathname], { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
     if (url.pathname === "/manifest.webmanifest") return new Response(JSON.stringify({
       name: "המשימות שלי", short_name: "משימות", start_url: "/", display: "standalone", dir: "rtl", lang: "he",
-      background_color: "#e6f4ff", theme_color: "#ff5d73"
+      background_color: "#e6f4ff", theme_color: "#7cc8f5",
+      icons: [{ src: "/icons/sun-192.png", sizes: "192x192", type: "image/png" }, { src: "/icons/sun-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }]
     }), { headers: { "content-type": "application/manifest+json" } });
     return new Response(HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
   }

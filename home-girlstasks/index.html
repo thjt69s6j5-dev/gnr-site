@@ -7,6 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#ff5d73">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icons/sun-32.png">
+<link rel="apple-touch-icon" href="/icons/sun-180.png">
 <title>המשימות שלי</title>
 <meta name="claude:search" content="A family chore and task checklist app in Hebrew for children on a shared tablet. Each child taps her picture, sees today's tasks split into morning, afternoon and evening, ticks them off and collects stars toward prizes. A PIN-protected parent screen edits a weekly task template, single-day changes, prizes and star balances. Like a chore chart or reward chart.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -108,6 +110,9 @@ main{max-width:1100px;margin:0 auto;padding:16px}
 .icons{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
 .ic{width:44px;height:44px;border-radius:12px;font-size:24px;background:var(--bg)}
 .ic:hover{background:var(--line)}
+.ic[aria-pressed=true]{background:var(--line);outline:3px solid var(--ink);outline-offset:-3px}
+.form [data-k] .icons{flex-basis:100%;margin:0}
+.form [data-k]{padding-bottom:12px;border-bottom:2px solid var(--line)}
 .tog{display:inline-flex}
 .tog input{position:absolute;opacity:0;width:1px;height:1px}
 .tog span{padding:8px 12px;border-radius:12px;border:2px solid var(--line);min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--card)}
@@ -213,8 +218,11 @@ function makeDb(){
 const SLOTS=[['morning','בוקר','🌅'],['afternoon','צהריים','☀️'],['evening','ערב','🌙']];
 const DN=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
 const DFULL=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
-const ICONS=['🪥','🛏️','👕','👟','🎒','📚','✏️','📖','🧸','🧹','🧺','🚿','🛁','😴','🍽️','🥦','💧','🐶','🌱','🎹','⚽','🧦','🙏','💛'];
-const PICONS=['🍦','🎬','🎢','📱','🍕','🧁','🎨','🛝','🎁','🍫','🏊','🎮'];
+const ICONS=['🌞','🪥','🦷','🛏️','👕','👗','🧥','👟','🧦','🎒','📚','✏️','📝','📖','🎨','🎹','🎵','⚽','🚲','🧸','🧹','🧺','🗑️','🚿','🛁','🧼','🪮','😴','💤','🍽️','🍳','🥦','🍎','🥛','💧','🐶','🐱','🌱','🪴','🙏','💛','⭐','🌈'];
+const PICONS=['🍦','🍫','🍩','🧁','🍿','🍕','🎬','📱','🎮','🎢','🛝','🏊','🏖️','🎈','🎁','🧸','📚','🖍️','🎨','🎤','🛍️','🌞','⭐','👑'];
+const AVATARS=['🌞','🦄','🐬','🐣','🐱','🐶','🦊','🐼','🐰','🐨','🦁','🐯','🐢','🐠','🦒','🐝','🦋','🌸','🌈','🍓','⭐','👑','👸','🧚‍♀️'];
+// Icon picker buttons; t says which field they fill: t = task form, p = prize form, else a girl's id in settings.
+const picker=(list,t)=>`<div class="icons" data-pick="${esc(t)}">${list.map(i=>`<button type="button" class="ic" data-act="pick" data-t="${esc(t)}" data-id="${i}" aria-label="${i}" aria-pressed="false">${i}</button>`).join('')}</div>`;
 const COLORS=[['#ff5d73','ורוד'],['#14a5a0','טורקיז'],['#f2a20c','כתום'],['#4b7bec','כחול'],['#9b59d0','סגול'],['#2fae4f','ירוק']];
 const app=document.getElementById('app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -343,14 +351,15 @@ function taskForm({days,targets,edit}){
     <div class="row"><label>שם המשימה<input id="f-title" required maxlength="60" autocomplete="off"></label>
     <label class="sm">אייקון<input id="f-icon" maxlength="8" autocomplete="off"></label>
     <label class="sm">כוכבים<input id="f-pts" type="number" min="0" max="100" inputmode="numeric"></label></div>
-    <div class="icons">${ICONS.map(i=>`<button type="button" class="ic" data-act="ic" data-id="${i}" aria-label="${i}">${i}</button>`).join('')}</div>
+    ${picker(ICONS,'t')}
     ${slotTogs(edit?.slot||'morning')}
     ${days?`<div class="chips"><span class="note">ימים:</span>${DN.map((d,i)=>`<label class="tog"><input type="checkbox" name="f-day" value="${i}" ${(edit?edit.days||[]:[0,1,2,3,4,5,6]).includes(i)?'checked':''}><span>${d}</span></label>`).join('')}</div>`:''}
     ${targets?`<div class="chips"><span class="note">למי:</span>${kids().map(k=>`<label class="tog"><input type="checkbox" name="f-kid" value="${esc(k.id)}" ${k.id===targets?'checked':''}><span>${esc(k.emoji)} ${esc(k.name)}</span></label>`).join('')}<button type="button" class="ghost" data-act="allkids">כולן</button></div>`:''}
     ${edit&&days?(()=>{const o=sameTask(edit);return o.length?`<div class="chips"><span class="note">לשמור את השינוי גם אצל:</span>${o.map(k=>`<label class="tog"><input type="checkbox" name="f-also" value="${esc(k.id)}" checked><span>${esc(k.emoji)} ${esc(k.name)}</span></label>`).join('')}</div>`:''})():''}
     <div class="row"><button class="primary">${edit?'שמירה':'הוספה'}</button>${edit?'<button type="button" class="ghost" data-act="cancel">ביטול</button>':''}</div></form>`;
 }
-function fillTask(t){document.getElementById('f-title').value=t?.title||'';document.getElementById('f-icon').value=t?.icon||'⭐';document.getElementById('f-pts').value=t?num(t.points):1}
+function markPick(box,v){box?.querySelectorAll('.ic').forEach(x=>x.setAttribute('aria-pressed',x.dataset.id===v))}
+function fillTask(t){document.getElementById('f-title').value=t?.title||'';document.getElementById('f-icon').value=t?.icon||'⭐';document.getElementById('f-pts').value=t?num(t.points):1;markPick(document.querySelector('[data-pick=t]'),document.getElementById('f-icon').value)}
 function readTask(){
   const title=document.getElementById('f-title').value.trim();if(!title)return null;
   return {title,icon:document.getElementById('f-icon').value.trim()||'⭐',points:Math.max(0,Math.min(100,parseInt(document.getElementById('f-pts').value)||0)),
@@ -375,10 +384,10 @@ function openTab(){
     form.innerHTML=`<form class="card form" id="pf"><h3>${S.pedit?'עריכת פרס':'פרס חדש'}</h3>
       <div class="row"><label>שם הפרס<input id="p-title" required maxlength="50" autocomplete="off"></label>
       <label class="sm">אייקון<input id="p-icon" maxlength="8"></label><label class="sm">מחיר ⭐<input id="p-cost" type="number" min="1" max="10000"></label></div>
-      <div class="icons">${PICONS.map(i=>`<button type="button" class="ic" data-act="pic" data-id="${i}">${i}</button>`).join('')}</div>
+      ${picker(PICONS,'p')}
       <div class="row"><button class="primary">${S.pedit?'שמירה':'הוספה'}</button>${S.pedit?'<button type="button" class="ghost" data-act="pcancel">ביטול</button>':''}</div></form>`;
     const p=S.prizes.find(x=>x.id===S.pedit);
-    document.getElementById('p-title').value=p?.title||'';document.getElementById('p-icon').value=p?.icon||'🎁';document.getElementById('p-cost').value=p?num(p.cost):20;
+    document.getElementById('p-title').value=p?.title||'';document.getElementById('p-icon').value=p?.icon||'🎁';document.getElementById('p-cost').value=p?num(p.cost):20;markPick(document.querySelector('[data-pick=p]'),document.getElementById('p-icon').value);
   }else if(S.tab==='points'){
     ctl.innerHTML='';
     form.innerHTML=`<form class="card form" id="af"><h3>הוספה או הורדה ידנית של כוכבים</h3>${kidChips(S.pkid,'pkid')}
@@ -393,13 +402,13 @@ function openTab(){
       <label class="sm">תמונה<input class="s-emoji" maxlength="8"></label>
       <label class="sm">צבע<select class="s-color">${COLORS.map(([c,n])=>`<option value="${c}">${n}</option>`).join('')}</select></label>
       <label class="tog" style="flex:none"><input type="checkbox" class="s-young"><span>🔊 מצב קטנה</span></label>
-      <button type="button" class="nob" data-act="delkid" data-id="${esc(k.id)}">הסרה</button></div>`).join('')}
+      <button type="button" class="nob" data-act="delkid" data-id="${esc(k.id)}">הסרה</button>${picker(AVATARS,k.id)}</div>`).join('')}
       <div class="row"><button type="button" class="ghost" data-act="addkid">➕ הוספת בת</button></div>
       <h3 style="margin-top:14px">קוד הורים</h3><div class="row"><label class="sm">4 ספרות<input id="s-pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off"></label></div>
       <p class="note">"מצב קטנה" מציג אייקונים גדולים וכפתור הקראה בקול.</p>
       <div class="row"><button class="primary">שמירת הגדרות</button></div></form>`;
     form.querySelectorAll('[data-k]').forEach((row,i)=>{const k=ks[i];row.querySelector('.s-name').value=k.name||'';row.querySelector('.s-emoji').value=k.emoji||'';
-      row.querySelector('.s-color').value=COLORS.some(c=>c[0]===k.color)?k.color:COLORS[0][0];row.querySelector('.s-young').checked=!!k.young});
+      markPick(row.querySelector('.icons'),k.emoji||'');row.querySelector('.s-color').value=COLORS.some(c=>c[0]===k.color)?k.color:COLORS[0][0];row.querySelector('.s-young').checked=!!k.young});
     document.getElementById('s-pin').value=S.cfg?.pin||'1234';
   }
   renderAdminData();
@@ -474,8 +483,8 @@ document.addEventListener('click',e=>{
   else if(a==='tkid'){S.tkid=id;S.edit=null;openTab()}
   else if(a==='dkid'){S.dkid=id;openTab()}
   else if(a==='pkid'){S.pkid=id;document.querySelectorAll('[data-act=pkid]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.id===id))}
-  else if(a==='ic')document.getElementById('f-icon').value=id;
-  else if(a==='pic')document.getElementById('p-icon').value=id;
+  else if(a==='pick'){const t=b.dataset.t,inp=t==='t'?document.getElementById('f-icon'):t==='p'?document.getElementById('p-icon'):b.closest('[data-k]')?.querySelector('.s-emoji');
+    if(inp){inp.value=id;markPick(b.parentElement,id)}}
   else if(a==='allkids')document.querySelectorAll('input[name=f-kid]').forEach(i=>i.checked=true);
   else if(a==='cancel'){S.edit=null;openTab()}
   else if(a==='tmove'){const list=(S.tpl[S.tkid]||[]).slice(),i=list.findIndex(x=>x.id===id);if(i<0)return;const sl=list[i].slot||'morning',d=+b.dataset.dir;
