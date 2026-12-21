@@ -328,7 +328,7 @@ function renderHome(){
     <button class="kidbtn" style="--k:${color(k.color)};--kt:${ink(k.color)}" data-act="kid" data-id="${esc(k.id)}">
       <span class="av">${esc(k.emoji||'🙂')}</span><span class="nm">${esc(k.name)}</span>
       <span class="mini"><i style="width:${n?d/n*100:0}%"></i></span>
-      <span class="pg">${n?(d===n?'סיימתי הכל! 🎉':d+' מתוך '+n+' משימות'):'אין משימות היום'} · ⭐ ${avail(k.id)}${todayPts(k.id)?' <b class="tdm"><bdi dir="ltr">+'+todayPts(k.id)+'</bdi> היום</b>':''}</span>
+      <span class="pg">${n?(d===n?'סיימתי הכל! 🎉':d+' מתוך '+n+' משימות'):effTasks(k.id,S.today).length?'היום לא היו משימות':'אין משימות היום'} · ⭐ ${avail(k.id)}${todayPts(k.id)?' <b class="tdm"><bdi dir="ltr">+'+todayPts(k.id)+'</bdi> היום</b>':''}</span>
     </button>`}).join('')}</div>`;
   if(S.db&&S.cfgOk&&!S.cfg)body=`<div class="empty"><div style="font-size:56px">🌞</div><h2>ברוכים הבאים!</h2><p>עוד לא הוגדרו ילדים ומשימות.</p><button class="want" data-act="setup">בואו נתחיל</button></div>`;
   app.innerHTML=`${S.me?.super?`<div class="owner"><span>מנהלת · ${esc(S.family?.name||'')}</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="ghost" data-act="switchfam">🔁 החלפת משפחה</button><button class="ghost" data-act="famadmin">👨‍👩‍👧 ניהול משפחות</button><a class="ghost" href="/">🏠 Home Apps</a></span></div>`:''}
@@ -358,7 +358,7 @@ function renderKid(){
     <header class="kbar"><button class="back" data-act="home" aria-label="חזרה למסך הבית">🏠</button>
       <div class="who"><span class="av">${esc(k.emoji||'🙂')}</span><div><h1>${esc(k.name)}</h1><div class="kdate">${fmt(S.today)}</div></div></div>
       <div class="stars"><div class="sv"><b>⭐ ${av}</b><span class="td" title="יתווספו מחר"><bdi dir="ltr">+${tp}</bdi><small>היום</small></span></div><small>${tp?'מחר יתווספו '+tp+' ⭐':'הכוכבים שלי'}</small></div></header>
-    ${tasks.length?`<div class="prog"><i style="width:${act.length?done/act.length*100:100}%"></i><span>${done===act.length?'כל המשימות הושלמו! 🎉':done+' מתוך '+act.length}</span></div>${slots}`:'<div class="empty">אין משימות היום 🌈</div>'}
+    ${tasks.length?`<div class="prog"><i style="width:${act.length?done/act.length*100:100}%"></i><span>${!act.length?'היום כל המשימות סומנו "לא היה"':done===act.length?'כל המשימות הושלמו! 🎉':done+' מתוך '+act.length}</span></div>${slots}`:'<div class="empty">אין משימות היום 🌈</div>'}
     ${S.prizes.length?`<section class="slot"><h2>🎁 הפרסים שלי</h2><div class="prizes">${prizes}</div></section>`:''}
   </div>`;
 }
@@ -558,7 +558,7 @@ document.addEventListener('click',e=>{
   else if(a==='tdel'){const t=(S.tpl[S.tkid]||[]).find(x=>x.id===id);if(t&&b.dataset.sure){tplWrite(S.tkid,(S.tpl[S.tkid]||[]).filter(x=>x.id!==id))}else{b.dataset.sure=1;b.textContent='בטוח?'}}
   else if(a==='dshift'){const d=pd(S.ddate);d.setDate(d.getDate()+(+id));setDdate(ymd(d))}
   else if(a==='dtoday')setDdate(S.today);
-  else if(a==='ddone'){const t=effTasks(S.dkid,S.ddate).find(x=>x.id===id);if(!t)return;const on=!isDone(dayDoc(S.dkid,S.ddate),id);dayWrite(S.dkid,S.ddate,{done:{[id]:on?num(t.points):false}})}
+  else if(a==='ddone'){const t=effTasks(S.dkid,S.ddate).find(x=>x.id===id);if(!t)return;const on=!isDone(dayDoc(S.dkid,S.ddate),id);dayWrite(S.dkid,S.ddate,on?{done:{[id]:num(t.points)},skip:{[id]:false}}:{done:{[id]:false}})}
   else if(a==='dhide'){const rem=(dayDoc(S.dkid,S.ddate)?.removed||[]).slice();const i=rem.indexOf(id);i<0?rem.push(id):rem.splice(i,1);dayWrite(S.dkid,S.ddate,{removed:rem})}
   else if(a==='ddel'){dayWrite(S.dkid,S.ddate,{added:(dayDoc(S.dkid,S.ddate)?.added||[]).filter(t=>t.id!==id)})}
   else if(a==='pedit'){S.pedit=id;openTab()}
@@ -609,8 +609,9 @@ document.addEventListener('submit',e=>{
   }
 });
 // Starting point for a new family: code 1234, sample prizes, and two sample children with tasks.
+let setupDone=false;
 function setupFamily(){
-  if(S.cfg)return;
+  if(S.cfg||setupDone)return;setupDone=true;
   // Two sample children with sample tasks, so a new family sees how things are entered and can edit or delete them.
   const kg='k'+rid(),kb='k'+rid(),all=[0,1,2,3,4,5,6],wk=[0,1,2,3,4],T=(icon,title,slot,points=1,days=all,say)=>({id:'t'+rid(),title,icon,points,slot,days,...(say?{say}:{})});
   tplWrite(kg,[T('🪥','לצחצח שיניים','morning'),T('🛏️','לסדר את המיטה','morning'),T('👕👟','להתלבש ולנעול נעליים','morning'),T('🎒','להכין תיק לבית הספר','morning',1,wk),
@@ -678,7 +679,10 @@ async function settle(){
       const pts=earned(v);
       if(pts>0)await S.db.doc('ledger/day_'+d.id).set({kid:v.kid,amount:pts,reason:'משימות היום',date:v.date,ts:pd(v.date).getTime()+86399000,type:'day'});
       await S.db.doc('days/'+d.id).update({closed:true,earned:pts});
+      // A device left open overnight no longer listens to yesterday, so close it here too (else its stars count twice).
+      if(S.days[d.id])S.days[d.id]=Object.assign({},S.days[d.id],{closed:true,earned:pts});
     }
+    render();
   }catch(e){console.warn('settle',e)}
   settling=false;
 }

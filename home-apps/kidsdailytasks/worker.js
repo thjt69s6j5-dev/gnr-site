@@ -44,7 +44,6 @@ export default {
 
 const colOf = p => p.split("/").slice(0, -1).join("/");
 const validPath = p => typeof p === "string" && /^[A-Za-z0-9_.~:@+-]+(\/[A-Za-z0-9_.~:@+-]+)*$/.test(p) && p.split("/").length % 2 === 0 && p.length < 500;
-function merge(a, b) { for (const k in b) { const v = b[k]; if (v && typeof v === "object" && !Array.isArray(v) && a[k] && typeof a[k] === "object" && !Array.isArray(a[k])) merge(a[k], v); else a[k] = v; } return a; }
 
 // Every query below is limited to the caller's family.
 async function api(req, url, db, fam) {
@@ -52,7 +51,7 @@ async function api(req, url, db, fam) {
   const getDoc = async p => { const r = await db.prepare("SELECT data FROM fdocs WHERE family=? AND path=?").bind(fam, p).first(); return r ? JSON.parse(r.data) : null; };
   const put = (p, d) => db.prepare("INSERT INTO fdocs(family,path,col,data,updated) VALUES(?,?,?,?,?) ON CONFLICT(family,path) DO UPDATE SET data=excluded.data, updated=excluded.updated").bind(fam, p, colOf(p), JSON.stringify(d), Date.now());
   if (url.pathname === "/api/v") return json({ v: await ver() });
-  if (req.method !== "POST") return json({ error: "method" }, 405);
+  if (req.method !== "POST" || !(req.headers.get("content-type") || "").includes("application/json")) return json({ error: "method" }, 405);
   let body; try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
   if (url.pathname === "/api/q") {
     const out = [];
@@ -70,7 +69,11 @@ async function api(req, url, db, fam) {
         if (o.op === "add") { const p = String(o.col) + "/" + crypto.randomUUID().replace(/-/g, "").slice(0, 16); if (!validPath(p)) throw new Error("path"); stmts.push(put(p, o.data || {})); res.push({ path: p }); continue; }
         if (!validPath(o.path)) throw new Error("path");
         if (o.op === "set") stmts.push(put(o.path, o.data || {}));
-        else if (o.op === "update") { const cur = await getDoc(o.path); if (!cur) throw new Error("missing"); stmts.push(put(o.path, merge(cur, o.data || {}))); }
+        else if (o.op === "update") {
+          if (!await db.prepare("SELECT 1 FROM fdocs WHERE family=? AND path=?").bind(fam, o.path).first()) throw new Error("missing");
+          // Merged inside the database in one statement, so two devices ticking at the same moment don't overwrite each other.
+          stmts.push(db.prepare("UPDATE fdocs SET data=json_patch(data,?), updated=? WHERE family=? AND path=?").bind(JSON.stringify(o.data || {}), Date.now(), fam, o.path));
+        }
         else if (o.op === "delete") stmts.push(db.prepare("DELETE FROM fdocs WHERE family=? AND path=?").bind(fam, o.path));
         else throw new Error("op");
         res.push({ path: o.path });
