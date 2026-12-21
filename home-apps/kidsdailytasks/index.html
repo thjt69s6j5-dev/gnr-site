@@ -194,7 +194,9 @@ a.parent{text-decoration:none;color:inherit;display:inline-flex;align-items:cent
 
 <script>
 // Family whose data the owner (super admin) is looking at; sent to the hub, which checks it.
-let FAMILY='';const fh=()=>FAMILY?{'x-family':FAMILY}:{};
+// PT: parent session from the server after a correct parent code (kept only in memory, gone on reload).
+let FAMILY='',PT='';const fh=()=>Object.assign(FAMILY?{'x-family':FAMILY}:{},PT?{'x-parent':PT}:{});
+async function apost(u,b){const r=await fetch(u,{method:'POST',headers:Object.assign({'content-type':'application/json'},fh()),body:JSON.stringify(b||{})});const j=await r.json().catch(()=>({}));return {ok:r.ok,status:r.status,j}}
 /* Small document-store client for this site's /api (same shape as the calls the page makes). */
 function makeDb(){
   const cache=new Map(),colDone=new Map(),subs=new Set();let ver=-1,busy=false;
@@ -289,7 +291,7 @@ function progress(k){const d=dayDoc(k,S.today),t=effTasks(k,S.today).filter(x=>!
 /* ---------- writes ---------- */
 const Q={};
 function wq(key,fn){Q[key]=(Q[key]||Promise.resolve()).then(fn).catch(fail);return Q[key]}
-function fail(e){console.warn(e);toast(e?.code==='invalid_argument'?'השמירה נכשלה. נסו לרענן את הדף.':e?.code==='quota_exceeded'?'המאגר מלא, אי אפשר לשמור.':'השמירה לא הצליחה, נסו שוב.')}
+function fail(e){console.warn(e);if(e?.message==='parent'){parentExpired();return}toast(e?.code==='invalid_argument'?'השמירה נכשלה. נסו לרענן את הדף.':e?.code==='quota_exceeded'?'המאגר מלא, אי אפשר לשמור.':'השמירה לא הצליחה, נסו שוב.')}
 function dayWrite(k,date,patch){
   const key=dayKey(k,date),ref=S.db.doc('days/'+key);
   return wq(key,async()=>{
@@ -449,12 +451,11 @@ function openTab(){
       <label class="tog" style="flex:none"><input type="checkbox" class="s-young"><span>🔊 מצב קטן</span></label>
       <button type="button" class="nob" data-act="delkid" data-id="${esc(k.id)}">הסרה</button>${picker(AVATARS,k.id)}</div>`).join('')}
       <div class="row"><button type="button" class="ghost" data-act="addkid">➕ הוספת ילד/ה</button></div>
-      <h3 style="margin-top:14px">קוד הורים</h3><div class="row"><label class="sm">4 ספרות<input id="s-pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off"></label></div>
+      <h3 style="margin-top:14px">קוד הורים</h3><div class="row"><label class="sm">קוד חדש<input id="s-pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="••••"></label><span class="note" style="align-self:center">השאירו ריק כדי לא לשנות</span></div>
       <p class="note">"בן" מתאים את הניסוח ללשון זכר. "מצב קטן" מציג אייקונים גדולים וכפתור הקראה בקול.</p>
       <div class="row"><button class="primary">שמירת הגדרות</button></div></form>`;
     form.querySelectorAll('[data-k]').forEach((row,i)=>{const k=ks[i];row.querySelector('.s-name').value=k.name||'';row.querySelector('.s-emoji').value=k.emoji||'';
       markPick(row.querySelector('.icons'),k.emoji||'');row.querySelector('.s-color').value=COLORS.some(c=>c[0]===k.color)?k.color:COLORS[0][0];row.querySelector('.s-young').checked=!!k.young;row.querySelector('.s-boy').checked=!!k.boy});
-    document.getElementById('s-pin').value=S.cfg?.pin||'1234';
   }
   renderAdminData();
 }
@@ -498,6 +499,7 @@ function renderAdminData(){
 
 /* ---------- pin ---------- */
 let pinv='';
+function parentExpired(){PT='';S.admin=false;if(S.view==='admin'){S.view='home';renderHome()}toast('כניסת ההורים הסתיימה. הזינו שוב את קוד ההורים.',5000)}
 function pinOpen(){pinv='';drawPin();document.getElementById('pin').classList.add('on')}
 // Every task of that day in the parents' list (cancelled ones too), in the day's order, as [task, addedOnlyForThisDay].
 function dayAll(k,d){const doc=dayDoc(k,d),dow=pd(d).getDay(),add=doc?.added||[];
@@ -512,10 +514,13 @@ function drawPin(){document.querySelectorAll('#dots i').forEach((d,i)=>d.classLi
 document.getElementById('keys').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button data-act="pk" data-id="${k}">${k}</button>`:'<span></span>').join('');
 function pinKey(k){
   if(k==='⌫'){pinv=pinv.slice(0,-1);drawPin();return}
-  if(pinv.length>=4)return;pinv+=k;drawPin();
+  if(pinv.length>=4||pinv==='-')return;pinv+=k;drawPin();
   if(pinv.length===4){
-    if(pinv===String(S.cfg?.pin||'1234')){pinClose();S.admin=true;openAdmin()}
-    else{const d=document.getElementById('dots');d.classList.add('err');setTimeout(()=>{d.classList.remove('err');pinv='';drawPin()},400)}
+    const tried=pinv;pinv='-';
+    apost('api/pin',{pin:tried}).then(({ok,status,j})=>{
+      if(ok){PT=j.token;pinv='';pinClose();S.admin=true;openAdmin();return}
+      if(status===429)toast('יותר מדי ניסיונות. נסו שוב בעוד '+(j.wait||10)+' דקות.',5000);else if(status!==401)toast('אין חיבור כרגע, נסו שוב.');
+      const d=document.getElementById('dots');d.classList.add('err');setTimeout(()=>{d.classList.remove('err');pinv='';drawPin()},400)});
   }
 }
 
@@ -536,10 +541,10 @@ document.addEventListener('click',e=>{
   else if(a==='setup')setupFamily();
   else if(a==='famadmin')famAdmin();
   else if(a==='famback'){location.reload()}
-  else if(a==='fdis'||a==='fdel'||a==='mrem')famAct(a,b);
+  else if(a==='fdis'||a==='fdel'||a==='mrem'||a==='fpin')famAct(a,b);
   else if(a==='pinclose')pinClose();
   else if(a==='pk')pinKey(id);
-  else if(a==='logout'){S.admin=false;renderHome()}
+  else if(a==='logout'){if(PT)apost('api/pin/logout');PT='';S.admin=false;renderHome()}
   else if(a==='tab'){S.tab=id;S.edit=null;S.pedit=null;openTab()}
   else if(a==='tkid'){S.tkid=id;S.edit=null;openTab()}
   else if(a==='dkid'){S.dkid=id;openTab()}
@@ -602,10 +607,10 @@ document.addEventListener('submit',e=>{
     document.getElementById('a-why').value='';toast((sign>0?'נוספו ':'הורדו ')+amt+' ⭐');
   }else if(f.id==='sf'){
     const pin=document.getElementById('s-pin').value.trim();
-    if(!/^\d{4}$/.test(pin)){toast('קוד ההורים צריך להיות 4 ספרות');return}
+    if(pin&&!/^\d{4}$/.test(pin)){toast('קוד ההורים צריך להיות 4 ספרות');return}
     const ks=[...f.querySelectorAll('[data-k]')].map(r=>({id:r.dataset.k,name:r.querySelector('.s-name').value.trim()||'ילד/ה',emoji:r.querySelector('.s-emoji').value.trim()||'🙂',
       color:r.querySelector('.s-color').value,young:r.querySelector('.s-young').checked,boy:r.querySelector('.s-boy').checked}));
-    saveCfg({kids:ks,pin}).then(()=>toast('נשמר'));
+    saveCfg({kids:ks}).then(async()=>{if(pin){const r=await apost('api/pin/set',{pin});if(r.status===403)return parentExpired();if(!r.ok)return toast('הקוד לא נשמר, נסו שוב');document.getElementById('s-pin').value=''}toast(pin?'נשמר, כולל קוד הורים חדש':'נשמר')});
   }
 });
 // Starting point for a new family: code 1234, sample prizes, and two sample children with tasks.
@@ -619,13 +624,15 @@ function setupFamily(){
     T('🚿','מקלחת','evening'),T('😴',"ללבוש פיג'מה",'evening',1,all,"לִלְבּוֹשׁ פִּיגָ'מָה"),T('📖','לקרוא ספר 15 דקות','evening',2)]);
   tplWrite(kb,[T('🪥','לצחצח שיניים','morning'),T('👕','להתלבש','morning'),T('🥣','לאכול ארוחת בוקר','morning'),
     T('🧸','לאסוף צעצועים','afternoon'),T('🍽️','לעזור לערוך שולחן','afternoon'),T('🛁','מקלחת','evening'),T('🪥','לצחצח שיניים לפני השינה','evening')]);
-  wq('cfg',()=>S.db.doc('config/main').set({kids:[{id:kg,name:'ילדה לדוגמה',emoji:'👧',color:COLORS[0][0],young:false,boy:false},{id:kb,name:'ילד קטן לדוגמה',emoji:'👦',color:COLORS[5][0],young:true,boy:true}],pin:'1234'}));
+  // Settings go last: until they exist, a new family may set itself up without the parent code.
+  wq('cfg',()=>Promise.all(Object.values(Q).filter(x=>x!==Q.cfg)).then(()=>S.db.doc('config/main').set({kids:[{id:kg,name:'ילדה לדוגמה',emoji:'👧',color:COLORS[0][0],young:false,boy:false},{id:kb,name:'ילד קטן לדוגמה',emoji:'👦',color:COLORS[5][0],young:true,boy:true}]})));
   [['🍦','גלידה',20],['📱','רבע שעה מסך נוספת',15],['🎬','סרט משפחתי',50],['🎢','יום כיף',100]].forEach(([icon,title,cost],i)=>wq('p'+i,()=>S.db.doc('prizes/p'+(i+1)).set({icon,title,cost,order:i})));
-  S.admin=true;S.tab='settings';setTimeout(()=>{openAdmin();toast('הוספנו שני ילדים ומשימות לדוגמה, ערכו או מחקו אותם. קוד ההורים: 1234.',6000)},400);
+  // Once saved, open the parents' screen with the starting code so they can edit right away.
+  Q.cfg.then(()=>apost('api/pin',{pin:'1234'})).then(({ok,j})=>{if(ok)PT=j.token;S.admin=!!PT;S.tab='settings';if(PT)openAdmin();else render();toast('הוספנו שני ילדים ומשימות לדוגמה, ערכו או מחקו אותם. קוד ההורים: 1234.',6000)});
 }
 // Sample daily tasks given to each newly added child; the parents edit them in the weekly template.
 const STARTER=()=>{const all=[0,1,2,3,4,5,6];return [['🪥','לצחצח שיניים','morning'],['🛏️','לסדר את המיטה','morning'],['👕','להתלבש','morning'],['👟','לנעול נעליים','morning'],['🧸','לסדר את החדר','afternoon'],['🚿','מקלחת','evening'],['😴',"ללבוש פיג'מה",'evening'],['🪥','לצחצח שיניים לפני השינה','evening']].map(([icon,title,slot])=>({id:'t'+rid(),title,icon,points:1,slot,days:all}))};
-function saveCfg(patch){const body=Object.assign({kids:kids(),pin:S.cfg?.pin||'1234'},patch);return wq('cfg',()=>S.db.doc('config/main').set(body))}
+function saveCfg(patch){const body=Object.assign({kids:kids()},patch);return wq('cfg',()=>S.db.doc('config/main').set(body))}
 function setDdate(d){S.ddate=d;subDays(d);const i=document.getElementById('ddate');if(i)i.value=d;document.getElementById('aform').innerHTML='';renderAdminData()}
 
 function toggleTask(id){
@@ -670,19 +677,12 @@ function subDays(date){
   },onErr);
 }
 let settling=false;
+// Yesterday's (and older) days are closed by the server, which moves their stars into the history.
 async function settle(){
   if(settling||!S.db||!S.cfgOk||!S.tplOk)return;settling=true;
-  try{
-    const s=await S.db.collection('days').where('closed','==',false).get();
-    for(const d of s.docs){
-      const v=d.data();if(!v.date||v.date>=S.today)continue;
-      const pts=earned(v);
-      if(pts>0)await S.db.doc('ledger/day_'+d.id).set({kid:v.kid,amount:pts,reason:'משימות היום',date:v.date,ts:pd(v.date).getTime()+86399000,type:'day'});
-      await S.db.doc('days/'+d.id).update({closed:true,earned:pts});
-      // A device left open overnight no longer listens to yesterday, so close it here too (else its stars count twice).
-      if(S.days[d.id])S.days[d.id]=Object.assign({},S.days[d.id],{closed:true,earned:pts});
-    }
-    render();
+  try{const {ok,j}=await apost('api/settle',{today:S.today});
+    // A device left open overnight no longer listens to yesterday, so close it here too (else its stars count twice).
+    if(ok&&j.closed?.length){j.closed.forEach(c=>{if(S.days[c.id])S.days[c.id]=Object.assign({},S.days[c.id],{closed:true,earned:c.earned})});render()}
   }catch(e){console.warn('settle',e)}
   settling=false;
 }
@@ -730,7 +730,7 @@ function renderFam(){
     <form class="card form" data-f="add"><h3>משפחה חדשה</h3><div class="row"><label>שם המשפחה<input name="name" maxlength="60" placeholder="לדוגמה: משפחת כהן" required autocomplete="off"></label><button class="primary">הוספה</button></div></form>
     ${FA.families.map(f=>{const ms=FA.members.filter(m=>m.family_id===f.id);return `<div class="card" style="${f.disabled?'opacity:.6':''}">
       <form class="form" data-f="ren" data-id="${esc(f.id)}"><div class="row"><label>שם${f.disabled?' (מושבתת)':''}<input name="name" maxlength="60" required></label><button class="ghost">שמירת שם</button>
-        <button type="button" class="ghost" data-act="fdis" data-id="${esc(f.id)}">${f.disabled?'הפעלה':'השבתה'}</button><button type="button" class="nob" data-act="fdel" data-id="${esc(f.id)}">מחיקה</button></div></form>
+        <button type="button" class="ghost" data-act="fdis" data-id="${esc(f.id)}">${f.disabled?'הפעלה':'השבתה'}</button><button type="button" class="ghost" data-act="fpin" data-id="${esc(f.id)}">איפוס קוד הורים ל־1234</button><button type="button" class="nob" data-act="fdel" data-id="${esc(f.id)}">מחיקה</button></div></form>
       <div class="list">${ms.map(m=>`<div class="it"><span class="tt" dir="ltr" style="text-align:right">${esc(m.email)}</span><span class="acts"><button class="nob" data-act="mrem" data-id="${esc(m.email)}">הוצאה</button></span></div>`).join('')||'<p class="note">אין עדיין מיילים במשפחה.</p>'}</div>
       <form class="form" data-f="mem" data-id="${esc(f.id)}" style="margin-top:10px"><div class="row"><label>הוספת מייל למשפחה<input name="email" type="email" dir="ltr" required autocomplete="off"></label><button class="primary">הוספה</button></div></form>
     </div>`}).join('')||'<div class="empty">עוד אין משפחות.</div>'}`;
@@ -741,6 +741,7 @@ async function famAct(a,b){
   try{
     if(a==='fdis'){const f=FA.families.find(x=>x.id===id);await fapi('family',{id,name:f.name,disabled:!f.disabled})}
     else if(a==='fdel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='בטוח? כל הנתונים שלה יימחקו';return}await fapi('family/delete',{id});toast('המשפחה נמחקה')}
+    else if(a==='fpin'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='בטוח? הקוד יהיה 1234';return}await fapi('family/resetpin',{id});toast('קוד ההורים אופס ל־1234');return}
     else if(a==='mrem'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='בטוח?';return}await fapi('member/delete',{email:id})}
     famAdmin();
   }catch(e){toast(e.message)}
