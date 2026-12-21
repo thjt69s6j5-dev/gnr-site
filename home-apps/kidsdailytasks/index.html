@@ -52,9 +52,9 @@ a.parent{text-decoration:none;color:inherit;display:inline-flex;align-items:cent
 .who .av{font-size:52px;line-height:1}
 .kdate{font-size:clamp(17px,3.2vw,22px);font-weight:600;opacity:.92;margin-top:4px}
 .who h1{font-size:clamp(30px,6vw,46px);font-weight:800}
-.stars{background:#fff;color:var(--ink);border-radius:20px;padding:8px 14px;text-align:center;line-height:1.15}
+.stars{background:#fff;color:#14213d;border:3px solid #14213d;box-shadow:0 3px 0 rgb(0 0 0/.25);border-radius:20px;padding:8px 14px;text-align:center;line-height:1.15}
 .stars b{font:800 30px Rubik,sans-serif;display:block}
-.stars small{font-size:13px;color:#5b6b86}
+.stars small{font-size:13px;color:#3d4b66;font-weight:600}
 .prog{position:relative;height:30px;border-radius:20px;background:var(--card);border:2px solid var(--line);overflow:hidden;margin:0 0 18px}
 .prog i{position:absolute;inset:0 0 0 auto;background:var(--k);border-radius:20px;transition:width .4s}
 .prog span{position:relative;display:block;text-align:center;font-weight:700;line-height:26px}
@@ -75,7 +75,17 @@ a.parent{text-decoration:none;color:inherit;display:inline-flex;align-items:cent
 .task.done .tt{text-decoration:line-through;text-decoration-thickness:2px;opacity:.75}
 .task.done .ck{background:var(--k);border-color:var(--k);color:var(--kt,#fff)}
 .tasks.big{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-.tw{position:relative}
+.tw{position:relative;display:flex;gap:8px;align-items:stretch}
+.tw .task{flex:1}
+.skb{flex:none;width:64px;border-radius:18px;border:2px dashed var(--line);background:var(--card);color:var(--mut);font-size:20px;display:grid;place-items:center;align-content:center;gap:2px;line-height:1}
+.skb small{font-size:11.5px;font-weight:600}
+.skb[aria-pressed=true]{border-style:solid}
+.task.skip{background:light-dark(#eceff3,#232b36);border-color:light-dark(#cfd5dd,#3a4452);color:var(--mut);filter:grayscale(1);opacity:.7;cursor:not-allowed}
+.task.skip .tt{text-decoration:line-through}
+.task.skip:active{transform:none}
+.tasks.big .tw{flex-direction:column;gap:6px}
+.tasks.big .skb{width:100%;height:40px;border-radius:14px;display:flex;justify-content:center;gap:6px;font-size:16px}
+.tasks.big .skb small{font-size:13px}
 .tasks.big .task{flex-direction:column;justify-content:center;gap:6px;padding:54px 10px 14px;text-align:center;min-height:190px}
 .tasks.big .task .ti{font-size:76px}
 .tasks.big .task .tt{flex:none;font-size:19px}
@@ -252,7 +262,9 @@ const kids=()=>Array.isArray(S.cfg?.kids)?S.cfg.kids:[];
 const kidOf=id=>kids().find(k=>k.id===id);
 const dayKey=(k,d)=>d+'_'+k;
 const dayDoc=(k,d)=>S.days[dayKey(k,d)];
-const isDone=(doc,id)=>typeof doc?.done?.[id]==='number';
+const isSkip=(doc,id)=>doc?.skip?.[id]===true;
+// A task the child marked "didn't happen today" earns nothing and is left out of the day's count.
+const isDone=(doc,id)=>typeof doc?.done?.[id]==='number'&&!isSkip(doc,id);
 function tasksFor(k,date,doc){
   const dow=pd(date).getDay(),rem=doc?.removed||[];
   return (S.tpl[k]||[]).filter(t=>(t.days||[]).includes(dow)&&!rem.includes(t.id)).concat(doc?.added||[]);
@@ -265,7 +277,7 @@ const avail=k=>balance(k)-pending(k);
 // Stars of one day: only ticked tasks that are really on that day's list (deleted or cancelled tasks don't count), at their current value.
 function earned(doc){if(!doc||!doc.kid||!doc.date)return 0;return tasksFor(doc.kid,doc.date,doc).filter(t=>isDone(doc,t.id)).reduce((a,t)=>a+num(t.points),0)}
 const todayPts=k=>earned(dayDoc(k,S.today));
-function progress(k){const t=effTasks(k,S.today),d=dayDoc(k,S.today);return [t.filter(x=>isDone(d,x.id)).length,t.length]}
+function progress(k){const d=dayDoc(k,S.today),t=effTasks(k,S.today).filter(x=>!isSkip(d,x.id));return [t.filter(x=>isDone(d,x.id)).length,t.length]}
 
 /* ---------- writes ---------- */
 const Q={};
@@ -320,14 +332,15 @@ function curSlot(){const h=new Date().getHours();return h<12?'morning':h<17?'aft
 function renderKid(){
   const k=kidOf(S.kid),c=color(k.color),young=!!k.young;
   const tasks=effTasks(k.id,S.today),doc=dayDoc(k.id,S.today);
-  const done=tasks.filter(t=>isDone(doc,t.id)).length,tp=todayPts(k.id),av=avail(k.id);
+  const act=tasks.filter(t=>!isSkip(doc,t.id)),done=act.filter(t=>isDone(doc,t.id)).length,tp=todayPts(k.id),av=avail(k.id);
   const now=curSlot();
   const slots=SLOTS.map(([key,name,ic])=>{
     const ts=tasks.filter(t=>(t.slot||'morning')===key);if(!ts.length)return '';
     return `<section class="slot ${key===now?'now':''}"><h2>${ic} ${name}</h2><div class="tasks ${young?'big':''}">${ts.map(t=>{
-      const d=isDone(doc,t.id);
-      return `<div class="tw"><button class="task ${d?'done':''}" data-act="tog" data-id="${esc(t.id)}" aria-pressed="${d}">
-        <span class="ck">✓</span><span class="ti" data-n="${graph(t.icon||'⭐').length}">${esc(t.icon||'⭐')}</span><span class="tt">${esc(t.title)}</span><span class="tp">⭐ ${num(t.points)}</span></button>
+      const d=isDone(doc,t.id),sk=isSkip(doc,t.id);
+      return `<div class="tw"><button class="task ${d?'done':''} ${sk?'skip':''}" data-act="tog" data-id="${esc(t.id)}" aria-pressed="${d}" ${sk?'disabled':''}>
+        <span class="ck">✓</span><span class="ti" data-n="${graph(t.icon||'⭐').length}">${esc(t.icon||'⭐')}</span><span class="tt">${esc(t.title)}</span><span class="tp">${sk?'לא היה היום':'⭐ '+num(t.points)}</span></button>
+        <button class="skb" data-act="skip" data-id="${esc(t.id)}" aria-pressed="${sk}">${sk?'↩️<small>החזרה</small>':'🚫<small>לא היה</small>'}</button>
         ${young?`<button class="spk" data-act="say" data-id="${esc(t.id)}" aria-label="הקראה">🔊</button>`:''}</div>`}).join('')}</div></section>`}).join('');
   const prizes=S.prizes.map(p=>{
     const pend=S.reqs.find(r=>r.kid===k.id&&r.prizeId===p.id),cost=num(p.cost);
@@ -338,7 +351,7 @@ function renderKid(){
     <header class="kbar"><button class="back" data-act="home" aria-label="חזרה למסך הבית">🏠</button>
       <div class="who"><span class="av">${esc(k.emoji||'🙂')}</span><div><h1>${esc(k.name)}</h1><div class="kdate">${fmt(S.today)}</div></div></div>
       <div class="stars"><b>⭐ ${av}</b><small>${tp?'היום צברתי '+tp+' ⭐':'הכוכבים שלי'}</small></div></header>
-    ${tasks.length?`<div class="prog"><i style="width:${done/tasks.length*100}%"></i><span>${done===tasks.length?'כל המשימות הושלמו! 🎉':done+' מתוך '+tasks.length}</span></div>${slots}`:'<div class="empty">אין משימות היום 🌈</div>'}
+    ${tasks.length?`<div class="prog"><i style="width:${act.length?done/act.length*100:100}%"></i><span>${done===act.length?'כל המשימות הושלמו! 🎉':done+' מתוך '+act.length}</span></div>${slots}`:'<div class="empty">אין משימות היום 🌈</div>'}
     ${S.prizes.length?`<section class="slot"><h2>🎁 הפרסים שלי</h2><div class="prizes">${prizes}</div></section>`:''}
   </div>`;
 }
@@ -450,8 +463,8 @@ function renderAdminData(){
   }else if(S.tab==='day'){
     const k=S.dkid,d=S.ddate,doc=dayDoc(k,d),dow=pd(d).getDay(),closed=!!doc?.closed,past=d<S.today;
     const tpl=(S.tpl[k]||[]).filter(t=>(t.days||[]).includes(dow)),rem=doc?.removed||[],add=doc?.added||[];
-    const row=(t,extra)=>{const on=isDone(doc,t.id),off=rem.includes(t.id);
-      return `<div class="it ${off?'off':''}">${dayRow(t)}${extra?'<span class="meta">רק ליום הזה</span>':''}
+    const row=(t,extra)=>{const on=isDone(doc,t.id),off=rem.includes(t.id),sk=isSkip(doc,t.id);
+      return `<div class="it ${off||sk?'off':''}">${dayRow(t)}${extra?'<span class="meta">רק ליום הזה</span>':''}${sk?'<span class="meta">סומן "לא היה היום"</span>':''}
       <span class="acts">${off?'':`<button class="${on?'okb':'ghost'}" data-act="ddone" data-id="${esc(t.id)}" ${closed?'disabled':''}>${on?'✓ בוצע':'לא בוצע'}</button>`}
       ${extra?`<button class="nob" data-act="ddel" data-id="${esc(t.id)}">מחיקה</button>`:`<button class="ghost" data-act="dhide" data-id="${esc(t.id)}">${off?'החזרה':'ביטול ליום הזה'}</button>`}</span></div>`};
     const all=tpl.map(t=>[t,0]).concat(add.map(t=>[t,1]));
@@ -498,6 +511,7 @@ document.addEventListener('click',e=>{
   if(a==='kid'){S.view='kid';S.kid=id;renderKid();scrollTo(0,0)}
   else if(a==='home'){S.view='home';renderHome();scrollTo(0,0)}
   else if(a==='tog')toggleTask(id);
+  else if(a==='skip')skipTask(id);
   else if(a==='saytest'){const v=document.getElementById('f-say').value.trim(),ti=document.getElementById('f-title').value.trim();say(v||sayText({title:ti}))}
   else if(a==='say'){const t=effTasks(S.kid,S.today).find(x=>x.id===id);if(t)say(sayText(t))}
   else if(a==='want')wantPrize(id);
@@ -599,11 +613,19 @@ function setDdate(d){S.ddate=d;subDays(d);const i=document.getElementById('ddate
 
 function toggleTask(id){
   const k=S.kid,tasks=effTasks(k,S.today),t=tasks.find(x=>x.id===id);if(!t)return;
-  const doc=dayDoc(k,S.today),on=!isDone(doc,id);
-  const before=tasks.filter(x=>isDone(doc,x.id)).length;
+  const doc=dayDoc(k,S.today);if(isSkip(doc,id))return;const on=!isDone(doc,id),act=tasks.filter(x=>!isSkip(doc,x.id));
+  const before=act.filter(x=>isDone(doc,x.id)).length;
   dayWrite(k,S.today,{done:{[id]:on?num(t.points):false}});
-  if(on&&before+1===tasks.length){const kd=kidOf(k);party(kd.name);if(kd.young)say('כל הכבוד '+kd.name+'! סיימת את כל המשימות');}
+  if(on&&before+1===act.length){const kd=kidOf(k);party(kd.name);if(kd.young)say('כל הכבוד '+kd.name+'! סיימת את כל המשימות');}
   else if(on&&kidOf(k)?.young)say('יופי!');
+}
+// "Didn't happen today": the task turns grey, can't be ticked and earns no stars; the rest of the day can still be completed.
+function skipTask(id){
+  const k=S.kid,tasks=effTasks(k,S.today);if(!tasks.some(x=>x.id===id))return;
+  const doc=dayDoc(k,S.today),on=!isSkip(doc,id);
+  dayWrite(k,S.today,{skip:{[id]:on},done:{[id]:false}});
+  const act=tasks.filter(x=>x.id!==id?!isSkip(doc,x.id):!on);
+  if(on&&act.length&&act.every(x=>isDone(doc,x.id))){const kd=kidOf(k);party(kd.name);if(kd.young)say('כל הכבוד '+kd.name+'! סיימת את כל המשימות')}
 }
 function wantPrize(id){
   const p=S.prizes.find(x=>x.id===id),k=S.kid;if(!p||avail(k)<num(p.cost))return;
