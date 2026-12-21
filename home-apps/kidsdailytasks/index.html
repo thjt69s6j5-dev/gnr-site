@@ -271,8 +271,11 @@ const isSkip=(doc,id)=>doc?.skip?.[id]===true;
 const isDone=(doc,id)=>typeof doc?.done?.[id]==='number'&&!isSkip(doc,id);
 function tasksFor(k,date,doc){
   const dow=pd(date).getDay(),rem=doc?.removed||[];
-  return (S.tpl[k]||[]).filter(t=>(t.days||[]).includes(dow)&&!rem.includes(t.id)).concat(doc?.added||[]);
+  return dayOrder((S.tpl[k]||[]).filter(t=>(t.days||[]).includes(dow)&&!rem.includes(t.id)).concat(doc?.added||[]),doc);
 }
+// A day can have its own task order (set in the parents' "specific day" tab); tasks not in it keep their usual place after it.
+function dayOrder(list,doc){const o=Array.isArray(doc?.order)?doc.order:null;if(!o)return list;
+  const pos=t=>{const i=o.indexOf(t.id);return i<0?1e6:i};return list.map((t,i)=>[t,i]).sort((a,b)=>pos(a[0])-pos(b[0])||a[1]-b[1]).map(x=>x[0])}
 const effTasks=(k,date)=>tasksFor(k,date,dayDoc(k,date));
 // Today's stars are shown beside the total and join it only from tomorrow: saved history plus past days not yet closed.
 const balance=k=>S.ledger.filter(l=>l.kid===k).reduce((a,l)=>a+num(l.amount),0)+Object.values(S.days).filter(d=>d&&d.kid===k&&!d.closed&&d.date<S.today).reduce((a,d)=>a+earned(d),0);
@@ -467,15 +470,15 @@ function renderAdminData(){
   }else if(S.tab==='day'){
     const k=S.dkid,d=S.ddate,doc=dayDoc(k,d),dow=pd(d).getDay(),closed=!!doc?.closed,past=d<S.today;
     const tpl=(S.tpl[k]||[]).filter(t=>(t.days||[]).includes(dow)),rem=doc?.removed||[],add=doc?.added||[];
-    const row=(t,extra)=>{const on=isDone(doc,t.id),off=rem.includes(t.id),sk=isSkip(doc,t.id);
+    const row=(t,extra,gi,gn)=>{const on=isDone(doc,t.id),off=rem.includes(t.id),sk=isSkip(doc,t.id);
       return `<div class="it ${off||sk?'off':''}">${dayRow(t)}${extra?'<span class="meta">רק ליום הזה</span>':''}${sk?'<span class="meta">סומן "לא היה היום"</span>':''}
-      <span class="acts">${off?'':`<button class="${on?'okb':'ghost'}" data-act="ddone" data-id="${esc(t.id)}" ${closed?'disabled':''}>${on?'✓ בוצע':'לא בוצע'}</button>`}
+      <span class="acts"><button class="ghost mv" data-act="dmove" data-id="${esc(t.id)}" data-dir="-1" aria-label="הזזה למעלה" ${gi?'':'disabled'}>▲</button><button class="ghost mv" data-act="dmove" data-id="${esc(t.id)}" data-dir="1" aria-label="הזזה למטה" ${gi<gn-1?'':'disabled'}>▼</button>${off?'':`<button class="${on?'okb':'ghost'}" data-act="ddone" data-id="${esc(t.id)}" ${closed?'disabled':''}>${on?'✓ בוצע':'לא בוצע'}</button>`}
       ${extra?`<button class="nob" data-act="ddel" data-id="${esc(t.id)}">מחיקה</button>`:`<button class="ghost" data-act="dhide" data-id="${esc(t.id)}">${off?'החזרה':'ביטול ליום הזה'}</button>`}</span></div>`};
-    const all=tpl.map(t=>[t,0]).concat(add.map(t=>[t,1]));
+    const all=dayAll(k,d);
     L.innerHTML=`<div class="card"><h3>${esc(kidOf(k)?.name||'')} · ${fmt(d)}</h3>
       ${closed?`<p class="note">היום הזה נסגר ו${kidOf(k)?.boy?'קיבל':'קיבלה'} ${num(doc.earned)} ⭐. לתיקון כוכבים השתמשו בלשונית "כוכבים".</p>`:past?'':''}
       ${all.length?SLOTS.map(([key,n,i])=>{const g=all.filter(([t])=>(t.slot||'morning')===key);if(!g.length)return '';
-        return `<div class="slotlbl">${i} ${n}</div><div class="list">${g.map(([t,x])=>row(t,x)).join('')}</div>`}).join(''):'<p class="muted">אין משימות ביום הזה.</p>'}</div>`;
+        return `<div class="slotlbl">${i} ${n}</div><div class="list">${g.map(([t,x],gi)=>row(t,x,gi,g.length)).join('')}</div>`}).join(''):'<p class="muted">אין משימות ביום הזה.</p>'}</div>`;
     const f=document.getElementById('aform');
     if(!f.innerHTML){f.innerHTML=taskForm({days:false,targets:S.dkid}).replace('משימה חדשה','הוספת משימה ליום הזה בלבד');fillTask(null)}
   }else if(S.tab==='prizes'){
@@ -496,6 +499,14 @@ function renderAdminData(){
 /* ---------- pin ---------- */
 let pinv='';
 function pinOpen(){pinv='';drawPin();document.getElementById('pin').classList.add('on')}
+// Every task of that day in the parents' list (cancelled ones too), in the day's order, as [task, addedOnlyForThisDay].
+function dayAll(k,d){const doc=dayDoc(k,d),dow=pd(d).getDay(),add=doc?.added||[];
+  const all=(S.tpl[k]||[]).filter(t=>(t.days||[]).includes(dow)).map(t=>[t,0]).concat(add.map(t=>[t,1]));
+  const sorted=dayOrder(all.map(x=>x[0]),doc);return sorted.map(t=>all.find(x=>x[0]===t))}
+function dayMove(id,dir){const k=S.dkid,d=S.ddate,all=dayAll(k,d).map(x=>x[0]),t=all.find(x=>x.id===id);if(!t)return;
+  const sl=t.slot||'morning',g=all.filter(x=>(x.slot||'morning')===sl),gi=g.indexOf(t),o=g[gi+dir];if(!o)return;
+  const ids=all.map(x=>x.id),a=ids.indexOf(t.id),b=ids.indexOf(o.id);[ids[a],ids[b]]=[ids[b],ids[a]];
+  dayWrite(k,d,{order:ids})}
 function pinClose(){document.getElementById('pin').classList.remove('on')}
 function drawPin(){document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('f',i<pinv.length))}
 document.getElementById('keys').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button data-act="pk" data-id="${k}">${k}</button>`:'<span></span>').join('');
@@ -540,6 +551,7 @@ document.addEventListener('click',e=>{
   else if(a==='allalso')document.querySelectorAll('input[name=f-also]').forEach(i=>i.checked=true);
   else if(a==='allkids')document.querySelectorAll('input[name=f-kid]').forEach(i=>i.checked=true);
   else if(a==='cancel'){S.edit=null;openTab()}
+  else if(a==='dmove')dayMove(id,+b.dataset.dir);
   else if(a==='tmove'){const list=(S.tpl[S.tkid]||[]).slice(),i=list.findIndex(x=>x.id===id);if(i<0)return;const sl=list[i].slot||'morning',d=+b.dataset.dir;
     let j=i+d;while(j>=0&&j<list.length&&(list[j].slot||'morning')!==sl)j+=d;if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];tplWrite(S.tkid,list)}
   else if(a==='tedit'){S.edit=(S.tpl[S.tkid]||[]).find(t=>t.id===id)||null;openTab();document.getElementById('tf')?.scrollIntoView({behavior:'smooth'})}
