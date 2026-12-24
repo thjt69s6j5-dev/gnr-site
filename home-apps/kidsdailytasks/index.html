@@ -101,7 +101,7 @@ a.parent{text-decoration:none;color:inherit;display:inline-flex;align-items:cent
 .prize .pt{font-weight:700;font-size:18px}
 .bar{width:100%;height:10px;background:var(--line);border-radius:9px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--sun);border-radius:9px}
-.want{background:var(--sun);color:#3a2a00;font-weight:800;border-radius:99px;padding:10px 18px;min-height:44px}
+.want{position:relative;z-index:1;background:var(--sun);color:#3a2a00;font-weight:800;border-radius:99px;padding:10px 18px;min-height:44px;box-shadow:0 3px 0 #b88400}
 .wait{color:var(--mut);font-size:15px}
 .empty{background:var(--card);border-radius:22px;padding:28px;text-align:center;color:var(--mut);font-size:19px}
 
@@ -112,6 +112,42 @@ a.parent{text-decoration:none;color:inherit;display:inline-flex;align-items:cent
 #party .msg small{display:block;font:500 20px "Varela Round";color:var(--mut);margin-top:8px}
 #party .c{position:absolute;top:-60px;font-size:36px;animation:fall 2.6s linear forwards}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
+/* Fast taps on buttons (code keys, ticks) must not zoom the page on phones. */
+button,a,input,select,label{touch-action:manipulation}
+/* 1 · ticking a task: the check pops, a ring spreads, "+N" flies up, the star counter bumps, the bar grows */
+@keyframes ckpop{0%{transform:scale(.3)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes ring{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+@keyframes fup{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-54px);opacity:0}}
+@keyframes sbump{0%{transform:scale(1)}40%{transform:scale(1.3) rotate(-6deg)}100%{transform:scale(1)}}
+@keyframes grow{from{width:var(--w0)}}
+@keyframes cardup{0%{transform:translateY(140%)}70%{transform:translateY(-6%)}100%{transform:translateY(0)}}
+.task .ck{position:relative}
+.task .ring{position:absolute;inset:-4px;border-radius:50%;border:3px solid var(--k);opacity:0;pointer-events:none}
+.task.justdone .ck{animation:ckpop .45s cubic-bezier(.2,.9,.3,1.4)}
+.task.justdone .ring{animation:ring .65s ease-out}
+.fly{position:absolute;top:2px;inset-inline-end:84px;font:800 22px Rubik,sans-serif;color:var(--sun);-webkit-text-stroke:1px #3a2a00;opacity:0;pointer-events:none;animation:fup .9s ease-out;z-index:2}
+.tasks.big .fly{inset-inline-end:auto;left:50%;top:30px;margin-left:-20px}
+.bump{animation:sbump .45s ease}
+.prog i.grow{animation:grow .6s cubic-bezier(.2,.9,.3,1.2)}
+#party .card{position:absolute;inset-inline:16px;bottom:18px;margin:auto;max-width:460px;background:var(--sun);color:#3a2a00;border-radius:26px;padding:20px;text-align:center;font:800 clamp(24px,6vw,34px)/1.15 Rubik,sans-serif;animation:cardup .6s cubic-bezier(.2,.9,.3,1.2)}
+#party .card small{display:block;font:600 17px "Varela Round",sans-serif;margin-top:8px}
+#party .cf{position:absolute;top:-30px;width:9px;height:16px;border-radius:3px;animation:fall 2.8s linear forwards}
+/* 4 · prizes: ready ones shine and wiggle, locked ones show a lock and a filling bar, a request flips the card */
+@keyframes wig{0%,86%,100%{transform:rotate(0)}89%{transform:rotate(-2.5deg)}93%{transform:rotate(2.5deg)}96%{transform:rotate(-1deg)}}
+@keyframes sweep{0%{transform:translateX(320px) skewX(-20deg)}60%,100%{transform:translateX(-520px) skewX(-20deg)}}
+@keyframes flipin{0%{transform:perspective(700px) rotateY(90deg)}100%{transform:perspective(700px) rotateY(0)}}
+@keyframes barfill{from{width:0}}
+.prize{position:relative;overflow:hidden}
+.prize.ready{border:3px solid var(--sun);background:color-mix(in srgb,var(--sun) 12%,var(--card));animation:wig 3.2s ease-in-out infinite}
+.prize.ready::after{content:"";position:absolute;top:-20px;bottom:-20px;width:60px;background:rgb(255 255 255/.45);transform:translateX(-520px);animation:sweep 2.8s ease-in-out infinite;pointer-events:none}
+.prize.locked .pi{filter:grayscale(1);opacity:.55}
+.prize .lock{position:absolute;top:10px;inset-inline-start:10px;font-size:20px}
+.prize.sent{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.prize.sent .wait{color:var(--ok);font-weight:700}
+.prize.flip{animation:flipin .5s ease-out}
+.prize .bar i.fill{animation:barfill 1s cubic-bezier(.2,.9,.3,1) both}
+/* A redraw in the middle of an animation continues it instead of starting over (--ad = time already played). */
+.task.justdone .ck,.task.justdone .ring,.fly,.bump,.prog i.grow,.prize.flip,.prize .bar i.fill{animation-delay:var(--ad,0s)}
 @keyframes fall{to{transform:translateY(115vh) rotate(540deg)}}
 
 /* admin */
@@ -175,8 +211,8 @@ a.parent{text-decoration:none;color:inherit;display:inline-flex;align-items:cent
 .keys button{height:62px;border-radius:18px;background:var(--bg);font:700 26px Rubik}
 #toast{position:fixed;bottom:16px;inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;text-align:center;z-index:50;display:none}
 #toast.on{display:block}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#party .c{display:none}}
-@media(max-width:600px){.task .tt{font-size:19px}.tw .skb{width:50px;border-radius:14px}.tw .skb small{font-size:10.5px}.tw .task{padding:10px 12px;gap:10px}.kbar{grid-template-columns:auto 1fr;}.stars{grid-column:1/-1;justify-self:start;display:flex;gap:10px;align-items:baseline}.stars b{display:inline}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#party .c,#party .cf{display:none}}
+@media(max-width:600px){.fly{inset-inline-end:66px}.task .tt{font-size:19px}.tw .skb{width:50px;border-radius:14px}.tw .skb small{font-size:10.5px}.tw .task{padding:10px 12px;gap:10px}.kbar{grid-template-columns:auto 1fr;}.stars{grid-column:1/-1;justify-self:start;display:flex;gap:10px;align-items:baseline}.stars b{display:inline}}
 </style>
 </head>
 <body>
@@ -338,7 +374,10 @@ function renderHome(){
     <button class="parent" data-act="pinopen">🔒 הורים</button></div>${body}`;
 }
 function curSlot(){const h=new Date().getHours();return h<12?'morning':h<17?'afternoon':'evening'}
+// Animation flags set by an action; drawings in the next second keep them, continuing where the animation is.
+S.anim={};
 function renderKid(){
+  const ago=Date.now()-num(S.anim.t0),A=ago<1100?S.anim:{};
   const k=kidOf(S.kid),c=color(k.color),young=!!k.young;
   const tasks=effTasks(k.id,S.today),doc=dayDoc(k.id,S.today);
   const act=tasks.filter(t=>!isSkip(doc,t.id)),done=act.filter(t=>isDone(doc,t.id)).length,tp=todayPts(k.id),av=avail(k.id);
@@ -347,29 +386,32 @@ function renderKid(){
     const ts=tasks.filter(t=>(t.slot||'morning')===key);if(!ts.length)return '';
     return `<section class="slot ${key===now?'now':''}"><h2>${ic} ${name}</h2><div class="tasks ${young?'big':''}">${ts.map(t=>{
       const d=isDone(doc,t.id),sk=isSkip(doc,t.id);
-      return `<div class="tw"><button class="task ${d?'done':''} ${sk?'skip':''}" data-act="tog" data-id="${esc(t.id)}" aria-pressed="${d}" ${sk?'disabled':''}>
-        <span class="ck">✓</span><span class="ti" data-n="${graph(t.icon||'⭐').length}">${esc(t.icon||'⭐')}</span><span class="tt">${esc(t.title)}</span><span class="tp">${sk?'לא היה היום':'⭐ '+num(t.points)}</span></button>
+      const jd=d&&A.task===t.id;
+      return `<div class="tw">${jd?`<span class="fly" aria-hidden="true"><bdi dir="ltr">+${num(t.points)}</bdi></span>`:''}<button class="task ${d?'done':''} ${sk?'skip':''} ${jd?'justdone':''}" data-act="tog" data-id="${esc(t.id)}" aria-pressed="${d}" ${sk?'disabled':''}>
+        <span class="ck">✓<span class="ring"></span></span><span class="ti" data-n="${graph(t.icon||'⭐').length}">${esc(t.icon||'⭐')}</span><span class="tt">${esc(t.title)}</span><span class="tp">${sk?'לא היה היום':'⭐ '+num(t.points)}</span></button>
         <button class="skb" data-act="skip" data-id="${esc(t.id)}" aria-pressed="${sk}">${sk?'↩️<small>החזרה</small>':'🚫<small>לא היה</small>'}</button>
         ${young?`<button class="spk" data-act="say" data-id="${esc(t.id)}" aria-label="הקראה">🔊</button>`:''}</div>`}).join('')}</div></section>`}).join('');
   const prizes=S.prizes.map(p=>{
-    const pend=S.reqs.find(r=>r.kid===k.id&&r.prizeId===p.id),cost=num(p.cost);
-    return `<div class="prize"><span class="pi">${esc(p.icon||'🎁')}</span><span class="pt">${esc(p.title)}</span>
-      <span class="muted">⭐ ${cost}</span><div class="bar"><i style="width:${cost?Math.min(100,Math.max(0,av)/cost*100):100}%"></i></div>
+    const pend=S.reqs.find(r=>r.kid===k.id&&r.prizeId===p.id),cost=num(p.cost),st=pend?'sent':av>=cost?'ready':'locked';
+    return `<div class="prize ${st} ${pend&&A.prize===p.id?'flip':''}">${st==='locked'?'<span class="lock" aria-hidden="true">🔒</span>':''}<span class="pi">${esc(p.icon||'🎁')}</span><span class="pt">${esc(p.title)}</span>
+      <span class="muted">⭐ ${cost}</span><div class="bar"><i class="${A.enter?'fill':''}" style="width:${cost?Math.min(100,Math.max(0,av)/cost*100):100}%"></i></div>
       ${pend?'<span class="wait">⏳ מחכה לאישור</span>':av>=cost?`<button class="want" data-act="want" data-id="${esc(p.id)}">אני רוצה!</button>`:`<span class="wait">עוד ${cost-Math.max(0,av)} ⭐</span>`}</div>`}).join('');
-  app.innerHTML=`<div style="--k:${c};--kt:${ink(c)}">
+  app.innerHTML=`<div style="--k:${c};--kt:${ink(c)};--ad:-${A.t0?ago:0}ms">
     <header class="kbar"><button class="back" data-act="home" aria-label="חזרה למסך הבית">🏠</button>
       <div class="who"><span class="av">${esc(k.emoji||'🙂')}</span><div><h1>${esc(k.name)}</h1><div class="kdate">${fmt(S.today)}</div></div></div>
-      <div class="stars"><div class="sv"><b>⭐ ${av}</b><span class="td" title="יתווספו מחר"><bdi dir="ltr">+${tp}</bdi><small>היום</small></span></div><small>${tp?'מחר יתווספו '+tp+' ⭐':'הכוכבים שלי'}</small></div></header>
-    ${tasks.length?`<div class="prog"><i style="width:${act.length?done/act.length*100:100}%"></i><span>${!act.length?'היום כל המשימות סומנו "לא היה"':done===act.length?'כל המשימות הושלמו! 🎉':done+' מתוך '+act.length}</span></div>${slots}`:'<div class="empty">אין משימות היום 🌈</div>'}
+      <div class="stars"><div class="sv"><b class="${A.bank?'bump':''}">⭐ ${av}</b><span class="td ${A.today?'bump':''}" title="יתווספו מחר"><bdi dir="ltr">+${tp}</bdi><small>היום</small></span></div><small>${tp?'מחר יתווספו '+tp+' ⭐':'הכוכבים שלי'}</small></div></header>
+    ${tasks.length?`<div class="prog"><i class="${A.task?'grow':''}" style="width:${act.length?done/act.length*100:100}%;--w0:${num(A.w0)}%"></i><span>${!act.length?'היום כל המשימות סומנו "לא היה"':done===act.length?'כל המשימות הושלמו! 🎉':done+' מתוך '+act.length}</span></div>${slots}`:'<div class="empty">אין משימות היום 🌈</div>'}
     ${S.prizes.length?`<section class="slot"><h2>🎁 הפרסים שלי</h2><div class="prizes">${prizes}</div></section>`:''}
   </div>`;
 }
-function party(name){
+function party(name){setTimeout(()=>party2(name),40)}
+// Shown a moment after the last tick, so today's stars already include it.
+function party2(name){
   const p=document.getElementById('party');
-  const bits=['⭐','🎉','✨','🌟','🎈','💛'];
-  p.innerHTML=`<div class="msg">כל הכבוד ${esc(name)}!<small>סיימת את כל המשימות של היום</small></div>`+
-    Array.from({length:26},(_,i)=>`<span class="c" style="left:${Math.random()*100}%;animation-delay:${Math.random()*0.8}s">${bits[i%bits.length]}</span>`).join('');
-  p.classList.add('on');setTimeout(()=>p.classList.remove('on'),3000);
+  const cols=['#ffc53d','#2dd4bf','#ff6b8b','#8b7bff','#4b7bec','#ffffff'],k=kidOf(S.kid),tp=k?todayPts(k.id):0;
+  p.innerHTML=Array.from({length:40},(_,i)=>`<span class="cf" style="left:${Math.random()*100}%;background:${cols[i%cols.length]};animation-delay:${(Math.random()*0.9).toFixed(2)}s;transform:rotate(${Math.round(Math.random()*90)}deg)"></span>`).join('')+
+    `<div class="card">כל הכבוד ${esc(name)}! 🏆<small>סיימת את כל המשימות של היום${tp?' · ‎+'+tp+' ⭐ ייכנסו מחר':''}</small></div>`;
+  p.classList.add('on');clearTimeout(party.t);party.t=setTimeout(()=>p.classList.remove('on'),3800);
 }
 
 /* ---------- admin ---------- */
@@ -528,7 +570,7 @@ function pinKey(k){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,id=b.dataset.id;
-  if(a==='kid'){S.view='kid';S.kid=id;renderKid();scrollTo(0,0)}
+  if(a==='kid'){S.view='kid';S.kid=id;S.anim={enter:true,t0:Date.now()};renderKid();scrollTo(0,0)}
   else if(a==='home'){S.view='home';renderHome();scrollTo(0,0)}
   else if(a==='tog')toggleTask(id);
   else if(a==='skip')skipTask(id);
@@ -639,6 +681,7 @@ function toggleTask(id){
   const k=S.kid,tasks=effTasks(k,S.today),t=tasks.find(x=>x.id===id);if(!t)return;
   const doc=dayDoc(k,S.today);if(isSkip(doc,id))return;const on=!isDone(doc,id),act=tasks.filter(x=>!isSkip(doc,x.id));
   const before=act.filter(x=>isDone(doc,x.id)).length;
+  if(on)S.anim={t0:Date.now(),task:id,today:true,w0:act.length?before/act.length*100:0};
   dayWrite(k,S.today,{done:{[id]:on?num(t.points):false}});
   if(on&&before+1===act.length){const kd=kidOf(k);party(kd.name);if(kd.young)say('כל הכבוד '+kd.name+'! סיימת את כל המשימות');}
   else if(on&&kidOf(k)?.young)say('יופי!');
@@ -654,6 +697,7 @@ function skipTask(id){
 function wantPrize(id){
   const p=S.prizes.find(x=>x.id===id),k=S.kid;if(!p||avail(k)<num(p.cost))return;
   if(S.reqs.some(r=>r.kid===k&&r.prizeId===id))return;
+  S.anim={t0:Date.now(),prize:id,bank:true};
   wq('r',()=>S.db.collection('requests').add({kid:k,prizeId:id,title:p.title,icon:p.icon||'🎁',cost:num(p.cost),status:'pending',ts:Date.now()}));
   toast('הבקשה נשלחה להורים! 🎁');if(kidOf(k)?.young)say('ביקשת '+p.title+'. ההורים יאשרו בקרוב');
 }
