@@ -6,7 +6,7 @@ import ADMIN from "./admin.html";
 import SHARE_KIDS_IMG from "./share-kids.jpg";
 
 const APPS = [
-  { id: "kidsdailytasks", name: "משימות יומיות לילדים", icon: "🌞", binding: "KIDSDAILYTASKS", aud: "APP_AUD_KIDSDAILYTASKS" },
+  { id: "kidsdailytasks", name: "משימות יומיות לילדים", icon: "🌞", binding: "KIDSDAILYTASKS", aud: "APP_AUD_KIDSDAILYTASKS", share: "kids" },
 ];
 
 const json = (v, s = 200) => new Response(JSON.stringify(v), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -90,7 +90,7 @@ async function adminApi(req, env, url) {
   const db = env.DB;
   if (url.pathname === "/api/admin/state") {
     const members = (await db.prepare("SELECT email,apps,created FROM members ORDER BY email").all()).results.map(m => ({ ...m, apps: JSON.parse(m.apps || "[]") }));
-    return json({ apps: APPS.map(a => ({ id: a.id, name: a.name, icon: a.icon, url: url.origin + "/" + a.id + "/" })), members });
+    return json({ apps: APPS.map(a => ({ id: a.id, name: a.name, icon: a.icon, url: url.origin + "/" + a.id + "/", share: a.share ? url.origin + "/share/" + a.share : url.origin + "/" + a.id + "/" })), members });
   }
   if (req.method !== "POST" || !(req.headers.get("content-type") || "").includes("application/json")) return json({ error: "method" }, 405);
   const b = await req.json().catch(() => ({}));

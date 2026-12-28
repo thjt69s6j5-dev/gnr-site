@@ -99,7 +99,7 @@ const appOf=id=>S.apps.find(a=>a.id===id);
 const appTogs=sel=>'<span class="note">גישה ל:</span>'+S.apps.map(a=>`<label class="tog"><input type="checkbox" name="m-app" value="${esc(a.id)}" ${sel.includes(a.id)?'checked':''}><span>${esc(a.icon)} ${esc(a.name)}</span></label>`).join('');
 function render(){
   $('tiles').innerHTML=S.apps.map(a=>`<div class="tile"><span class="ic">${esc(a.icon)}</span><span class="nm">${esc(a.name)}<br><span class="note" dir="ltr">/${esc(a.id)}</span></span>
-    <span class="bt"><a href="${esc(a.url)}">פתיחה</a><button data-act="copy" data-id="${esc(a.url)}">העתקת קישור</button></span></div>`).join('')+
+    <span class="bt"><a href="${esc(a.url)}">פתיחה</a><button data-act="copy" data-id="${esc(a.share||a.url)}" title="${esc(a.share||a.url)}">העתקת קישור</button></span></div>`).join('')+
     '<div class="tile add"><span class="ic">+</span><span class="nm">אפליקציה חדשה</span></div>';
   if(!editing)$('m-apps').innerHTML=appTogs([]);
   $('members').innerHTML=S.members.length?S.members.map(m=>`<div class="it"><b>${esc(m.email)}</b>
@@ -115,7 +115,7 @@ $('mf').addEventListener('submit',async e=>{e.preventDefault();
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   try{
-    if(a==='copy'){await navigator.clipboard.writeText(id);toast('הקישור הועתק')}
+    if(a==='copy'){await navigator.clipboard.writeText(id);toast('קישור השיתוף הועתק')}
     else if(a==='medit'){const m=S.members.find(x=>x.email===id);if(!m)return;editing=id;$('m-email').value=m.email;$('m-email').readOnly=true;
       $('m-apps').innerHTML=appTogs(m.apps);$('mtitle').textContent='עריכת מייל';$('m-cancel').hidden=false;$('mf').scrollIntoView({behavior:'smooth'})}
     else if(a==='mdel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='בטוח?';return}await api('member/delete',{email:id});toast('המייל הוסר');load()}
