@@ -3,6 +3,7 @@
 // - "/<app>/...": forwards to that app's own Worker through a service binding, after checking that the
 //   signed-in email may use the app. The app gets the checked email in x-hub-* headers.
 import ADMIN from "./admin.html";
+import SHARE_KIDS_IMG from "./share-kids.jpg";
 
 const APPS = [
   { id: "kidsdailytasks", name: "משימות יומיות לילדים", icon: "🌞", binding: "KIDSDAILYTASKS", aud: "APP_AUD_KIDSDAILYTASKS" },
@@ -48,6 +49,9 @@ function deny(email, isApi) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    // Public share links (an Access "bypass" app covers /share): a page link-preview bots can read, with a picture and a title.
+    // It holds nothing private, and a person who opens it is sent on to the app, where the usual login applies.
+    if (url.pathname.startsWith("/share/")) return share(url);
     const app = APPS.find(a => url.pathname === "/" + a.id || url.pathname.startsWith("/" + a.id + "/"));
     if (app) return appRequest(req, env, url, app);
     // Everything else is the owner's admin area.
@@ -104,4 +108,24 @@ async function adminApi(req, env, url) {
     return json({ ok: true });
   }
   return json({ error: "not found" }, 404);
+}
+
+const SHARES = {
+  kids: { to: "/kidsdailytasks/", title: "המשימות שלי", desc: "משימות יומיות לילדים: מסמנים משימות, צוברים כוכבים ומקבלים פרסים", img: "/share/kids.jpg" }
+};
+function share(url) {
+  if (url.pathname === "/share/kids.jpg") return new Response(SHARE_KIDS_IMG, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } });
+  const s = SHARES[url.pathname.slice(7).replace(/\/$/, "")];
+  if (!s) return new Response("Not found", { status: 404 });
+  const o = url.origin, to = o + s.to;
+  const html = `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${s.title}</title><meta name="description" content="${s.desc}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="${s.title}"><meta property="og:locale" content="he_IL">
+<meta property="og:title" content="${s.title}"><meta property="og:description" content="${s.desc}"><meta property="og:url" content="${o}${url.pathname}">
+<meta property="og:image" content="${o}${s.img}"><meta property="og:image:secure_url" content="${o}${s.img}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${s.title}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${o}${s.img}">
+<link rel="icon" type="image/png" href="/kidsdailytasks/icons/sun-32.png">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#ffe9b8;color:#2a1d00}a{background:#ffb300;color:#2a1d00;font-weight:700;text-decoration:none;border-radius:14px;padding:14px 26px}</style>
+</head><body><a href="${to}">כניסה ל${s.title}</a><script>location.replace(${JSON.stringify(to)})</script></body></html>`;
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } });
 }
